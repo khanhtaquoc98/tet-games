@@ -32,7 +32,12 @@
   .stage { container-type: normal; }
   .invite svg { width: min(72vw, 44vh) !important; }
   .players, .foot { grid-column: auto; }
-  .big { height: 46vh; max-width: 60vw; }
+  /* Start and pause stay in reach while the page scrolls */
+  .foot { position: sticky; z-index: 10; bottom: 0; margin-inline: -3vw; padding: 10px 3vw max(10px, env(safe-area-inset-bottom)); background: var(--shutter-deep); }
+  .foot > span { flex-basis: 100%; }
+  .foot :global(.btn:not(.btn-main)) { background: var(--shutter); }
+  .big { height: 27vh; max-width: 60vw; }
+  .recent { max-height: 27vh; overflow: hidden; }
   .info { text-align: center; justify-items: center; }
   .info ol { width: 100%; height: auto; font-size: 5vw; }
   .info ol li { aspect-ratio: 1; }

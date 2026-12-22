@@ -173,7 +173,6 @@ export function addBot() {
 
 export function startMatch() {
   if (!state.isHost || state.status === 'playing') return;
-  if (table.players.length < 2) return toast('Cần ít nhất 2 người chơi để bắt đầu');
   stopTimers();
   sound.playFanfare();
   state.status = 'playing';
@@ -203,6 +202,17 @@ export function togglePause() {
   scheduleDraws();
   commit();
 }
+
+/** Host: end a match nobody won. Points stay as they were. */
+export function stopMatch() {
+  if (!state.isHost || state.status !== 'playing') return;
+  stopTimers();
+  realtime.send({ type: 'LOTO_MATCH_STOPPED' });
+  state.status = 'finished';
+  backToPicking();
+}
+
+export const isPoolEmpty = () => table.drawn.length >= 90;
 
 export function drawNext() {
   if (!state.isHost || state.status !== 'playing') return;
@@ -460,6 +470,12 @@ export const loto: GameModule = {
       const row = player && winningRows(player.sheetIds)
         .find(r => r.sheetId === data.sheetId && r.rowIndex === data.rowIndex);
       if (row) settle(data.playerId, row);
+    },
+    LOTO_MATCH_STOPPED() {
+      if (state.isHost) return;
+      state.status = 'finished';
+      backToPicking();
+      toast('Chủ phòng đã dừng ván này');
     },
     LOTO_MATCH_FINISHED(data) {
       if (state.isHost) return;

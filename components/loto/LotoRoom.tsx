@@ -3,8 +3,8 @@
 import dynamic from 'next/dynamic';
 import { LOTO_SHEETS, getSheetById } from '@/lib/engine/loto.js';
 import {
-  addBot, backToPicking, drawNext, isTicketOnly, myPlayer, myWins, pickSheet, setAutoMark, setVoice,
-  shoutKinh, startMatch, table, togglePause, toggleTv
+  addBot, backToPicking, drawNext, isPoolEmpty, isTicketOnly, myPlayer, myWins, pickSheet, setAutoMark, setVoice,
+  shoutKinh, startMatch, stopMatch, table, togglePause, toggleTv
 } from '@/lib/games/loto';
 import { openDialog, useApp } from '@/lib/store';
 import { RoomBar } from '../ui';
@@ -18,19 +18,21 @@ export function HostControls() {
   if (!isHost) return null;
   const auto = room!.drawInterval > 0;
   if (status === 'playing') {
+    const over = isPoolEmpty();
     return (
       <div className={css.controls}>
-        {auto && <button type="button" className="btn" onClick={togglePause}>{table.paused ? 'Gọi tiếp' : 'Tạm dừng'}</button>}
-        <button type="button" className={`btn ${auto ? '' : 'btn-main'}`} onClick={drawNext}>Gọi số kế tiếp</button>
+        {auto && !over && (
+          <button type="button" className="btn btn-main" onClick={togglePause}>{table.paused ? 'Gọi tiếp' : 'Tạm dừng'}</button>
+        )}
+        {!over && <button type="button" className={`btn ${auto ? '' : 'btn-main'}`} onClick={drawNext}>Gọi số kế tiếp</button>}
+        {(!auto || table.paused || over) && <button type="button" className="btn" onClick={stopMatch}>Dừng ván</button>}
       </div>
     );
   }
   return (
     <div className={css.controls}>
+      <button type="button" className="btn btn-main" onClick={startMatch}>{status === 'finished' ? 'Bắt đầu ván mới' : 'Bắt đầu'}</button>
       {room!.allowBots && <button type="button" className="btn" onClick={addBot}>Thêm bot</button>}
-      <button type="button" className="btn btn-main" onClick={startMatch} disabled={table.players.length < 2}>
-        {table.players.length < 2 ? 'Cần thêm người chơi' : 'Bắt đầu gọi số'}
-      </button>
     </div>
   );
 }

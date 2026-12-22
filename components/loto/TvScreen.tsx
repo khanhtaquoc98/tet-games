@@ -3,8 +3,8 @@
 import dynamic from 'next/dynamic';
 import { useEffect } from 'react';
 import { inviteUrl } from '@/lib/app';
-import { setVoice, table, toggleTv } from '@/lib/games/loto';
-import { openDialog, useApp } from '@/lib/store';
+import { drawNext, setVoice, startMatch, table, togglePause, toggleTv } from '@/lib/games/loto';
+import { openDialog, state, useApp } from '@/lib/store';
 import { CodeCells, Score, Trouble } from '../ui';
 import { HostControls } from './LotoRoom';
 import { Board, Recent } from './parts';
@@ -39,10 +39,27 @@ function useWakeLock() {
   }, []);
 }
 
+/** Space starts, pauses and continues, so nobody has to aim a mouse at the TV. */
+function useSpaceKey() {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.code !== 'Space' || e.repeat || !state.isHost || state.dialog) return;
+      if ((e.target as HTMLElement).closest('button, input, a')) return; // Space already presses it
+      e.preventDefault();
+      if (state.status !== 'playing') startMatch();
+      else if (state.room!.drawInterval > 0) togglePause();
+      else drawNext();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+}
+
 /** The room's shared screen: calls the numbers and says who is one number away. */
 export default function TvScreen({ onLeave }: { onLeave: () => void }) {
   const { room, isHost, status } = useApp();
   useWakeLock();
+  useSpaceKey();
   const playing = status === 'playing';
   const last = table.drawn.at(-1);
   return (
@@ -81,7 +98,7 @@ export default function TvScreen({ onLeave }: { onLeave: () => void }) {
       </ul>
 
       <footer className={css.foot}>
-        <span>{playing ? `${room!.id}, đã gọi ${table.drawn.length} trên 90 số` : room!.name}</span>
+        <span>{playing ? `${room!.id}, ${table.paused ? 'đang tạm dừng ở' : 'đã gọi'} ${table.drawn.length} trên 90 số` : room!.name}</span>
         <HostControls />
         <button type="button" className="btn" onClick={() => setVoice(!table.voice)}>{table.voice ? 'Tắt đọc số' : 'Bật đọc số'}</button>
         <button type="button" className="btn" onClick={toggleFullscreen}>Toàn màn hình</button>
