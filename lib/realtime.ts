@@ -17,6 +17,8 @@ class Realtime {
   onMessage: Handler = () => {};
   onRooms: (rooms: RoomSummary[]) => void = () => {};
   onReconnect: () => void = () => {};
+  /** Someone came or went, or the connection to the room changed. */
+  onPresence: () => void = () => {};
 
   /** The room channel is really subscribed, so other devices can reach it. */
   isRoomOnline = false;
@@ -50,7 +52,11 @@ class Realtime {
       if (!URL || !KEY) return null;
       try {
         const { createClient } = await import('@supabase/supabase-js');
-        this.supabase = createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+        this.supabase = createClient(URL, KEY, {
+          auth: { persistSession: false, autoRefreshToken: false },
+          // Browsers slow down timers of a covered or background window. Heartbeats from a worker keep it connected
+          realtime: { worker: typeof Worker !== 'undefined' }
+        });
       } catch (err) {
         console.warn('[realtime] Supabase client unavailable', err);
       }
@@ -195,6 +201,7 @@ class Realtime {
     channel
       .on('presence', { event: 'sync' }, () => {
         this.presence = Object.values(channel.presenceState<PresenceMeta>()).map(entries => entries[0]).filter(Boolean);
+        this.onPresence();
       })
       .on('broadcast', { event: 'game-event' }, ({ payload }) => this.receive(payload as Message));
 
@@ -211,8 +218,16 @@ class Realtime {
           if (settled) this.onReconnect();
         }
         settle();
+        this.onPresence();
       });
     });
+  }
+
+  /** Newcomers look for the host in the presence list, so it has to follow the role. */
+  setHost(isHost: boolean, room: Room) {
+    if (!this.me) return;
+    this.me = { ...this.me, isHost, room: isHost ? room : undefined };
+    this.channel?.track(this.me).catch(() => {});
   }
 
   updateMe(user: User) {

@@ -14,6 +14,12 @@ const loadCards = () => import('./tienlen/CardTable');
 const LotoRoom = dynamic(loadLoto);
 const CardTable = dynamic(loadCards);
 
+const failures = {
+  offline: ['Không kết nối được máy chủ', 'Kiểm tra mạng rồi thử lại. Nếu vẫn không được, máy chủ của trò chơi đang tạm dừng.'],
+  notfound: ['Không tìm thấy phòng này', 'Mã có thể sai, hoặc chủ phòng đã đóng bàn. Hỏi chủ phòng mã mới rồi thử lại.'],
+  silent: ['Chủ phòng chưa trả lời', 'Mở lại màn hình TV hoặc máy của chủ phòng, đừng để máy ngủ, rồi thử lại.']
+};
+
 export function RoomGate({ code }: { code: string }) {
   const { ready, user, phase, room } = useApp();
   const router = useRouter();
@@ -46,16 +52,13 @@ export function RoomGate({ code }: { code: string }) {
     const leave = () => router.push('/');
     return room.gameType === 'loto' ? <LotoRoom onLeave={leave} /> : <CardTable onLeave={leave} />;
   }
-  if (phase === 'offline' || phase === 'notfound') {
+  if (phase === 'offline' || phase === 'notfound' || phase === 'silent') {
+    const [title, help] = failures[phase];
     return (
       <main className="center">
         <CodeCells code={code} size={34} />
-        <h1>{phase === 'offline' ? 'Không kết nối được máy chủ' : 'Không tìm thấy phòng này'}</h1>
-        <p style={{ maxWidth: '42ch' }}>
-          {phase === 'offline'
-            ? 'Kiểm tra mạng rồi thử lại. Nếu vẫn không được, máy chủ của trò chơi đang tạm dừng.'
-            : 'Mã có thể sai, hoặc chủ phòng đã đóng bàn. Hỏi chủ phòng mã mới rồi thử lại.'}
-        </p>
+        <h1>{title}</h1>
+        <p style={{ maxWidth: '42ch' }}>{help}</p>
         <div className="row">
           <button type="button" className="btn btn-main" onClick={join}>Thử lại</button>
           <Link className="btn" href="/">Về sảnh</Link>

@@ -55,6 +55,17 @@ export function NameField({ name }: { name?: string }) {
 
 type Item = { label: string; run: () => void } | false | null | undefined;
 
+/** Says when this device and the room cannot hear each other. */
+export function Trouble() {
+  const { trouble } = useApp();
+  if (!trouble) return null;
+  return (
+    <p className="trouble" role="status">
+      {trouble === 'offline' ? 'Mất kết nối, đang nối lại' : 'Chủ phòng chưa trả lời. Kiểm tra màn hình TV hoặc máy của chủ phòng.'}
+    </p>
+  );
+}
+
 export function RoomBar({ detail, onLeave, items, children }: {
   detail: string; onLeave: () => void; items: Item[]; children?: React.ReactNode;
 }) {
@@ -84,6 +95,7 @@ export function RoomBar({ detail, onLeave, items, children }: {
   ].filter(Boolean) as Exclude<Item, false | null | undefined>[];
 
   return (
+    <>
     <header className="bar">
       <button type="button" className="bar-title" onClick={() => openDialog('invite')}>
         <b>{room!.name}</b>
@@ -107,5 +119,7 @@ export function RoomBar({ detail, onLeave, items, children }: {
         )}
       </div>
     </header>
+    <Trouble />
+    </>
   );
 }

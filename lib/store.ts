@@ -4,7 +4,7 @@ import { useSyncExternalStore } from 'react';
 import type { GameStatus, MatchResult, Room, RoomSummary, User } from './types';
 
 export type DialogName = 'create' | 'settings' | 'invite' | 'profile' | 'rules' | 'scores' | 'chat' | 'results' | 'seat' | 'player';
-export type Phase = 'idle' | 'joining' | 'joined' | 'notfound' | 'offline';
+export type Phase = 'idle' | 'joining' | 'joined' | 'notfound' | 'offline' | 'silent';
 
 /**
  * One mutable state for the whole app. Change it, then call `commit()` once.
@@ -17,6 +17,8 @@ export const state = {
   phase: 'idle' as Phase,
   room: null as Room | null,
   isHost: false,
+  /** What is wrong with the connection to the room, if anything. */
+  trouble: null as 'offline' | 'silent' | null,
   status: 'waiting' as GameStatus,
   chat: [] as { id: number; sender: string; text: string; system: boolean }[],
   unread: 0,

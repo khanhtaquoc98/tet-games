@@ -373,6 +373,15 @@ export const loto: GameModule = {
   },
   syncPayload: () => ({ lotoPlayers: table.players, lotoDrawnNumbers: table.drawn, lotoMatchId: matchId }),
   players: () => table.players,
+  admit(player) {
+    loto.handlers.LOTO_PLAYER_JOINED({ type: 'LOTO_PLAYER_JOINED', player });
+    // The ticket may have been swapped while the host could not hear it
+    const known = table.players.find(p => p.id === player.id)!;
+    const wanted = (player as LotoPlayer).sheetIds;
+    const taken = table.players.some(p => p !== known && p.sheetIds.some(id => wanted.includes(id)));
+    if (state.status !== 'playing' && !taken) known.sheetIds = wanted;
+    sendRoster();
+  },
   playerLeft(id) {
     table.players = table.players.filter(p => p.id !== id);
     if (state.room?.tvId === id) state.room.tvId = null; // phones get the full screen back

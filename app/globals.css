@@ -87,6 +87,7 @@ h1, h2, h3 { font-weight: 700; line-height: 1.25; text-wrap: balance; }
 
 /* Room header, shared by both games */
 .bar { display: flex; align-items: center; gap: 8px; padding: 8px var(--gutter); background: var(--shutter-deep); }
+.trouble { padding: 8px var(--gutter); background: var(--mai); color: var(--ink); font-weight: 600; text-align: center; }
 .bar-title { flex: 1; min-width: 0; display: grid; text-align: left; border: 0; background: none; padding: 4px; }
 .bar-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar-title small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--on-shutter-soft); font-size: .84rem; }

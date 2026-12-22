@@ -122,6 +122,8 @@ export function moveSeat(to: number) {
   commit();
 }
 
+const sendSeats = () => realtime.send({ type: 'SEATS_SYNC', seats: table.seats });
+
 function applyMove(from: number, to: number) {
   table.seats[to] = table.seats[from];
   table.seats[from] = null;
@@ -459,6 +461,15 @@ export const tienlen: GameModule = {
     trick: table.trick && { cards: plain(table.trick.cards), playerIndex: table.trick.playerIndex }
   }),
   players: () => table.seats.filter(Boolean) as Seat[],
+  admit(player) {
+    if (state.status === 'playing' || table.dealing) return; // watching until the next match
+    if (!table.seats.some(s => s?.id === player.id)) {
+      const free = table.seats.findIndex((s, i) => !s && i < seatCount());
+      if (free >= 0) table.seats[free] = player as Seat;
+      publishRoom();
+    }
+    sendSeats();
+  },
   playerLeft(id) {
     const index = table.seats.findIndex(s => s?.id === id);
     if (index < 0) return;
@@ -480,7 +491,18 @@ export const tienlen: GameModule = {
     if (state.isHost && state.status === 'playing' && table.seats[table.turn]?.isBot) setTurn(table.turn);
   },
   handlers: {
+    SEATS_SYNC(data) {
+      if (state.isHost || state.status === 'playing' || table.dealing) return;
+      table.seats = data.seats;
+      table.mySeat = table.seats.findIndex(s => s?.id === state.user?.id);
+    },
     PLAYER_TOOK_SLOT({ seatIndex, player }: Message) {
+      const holder = table.seats[seatIndex];
+      if (holder && holder.id !== player.id) {
+        // Two people took the same chair: the host finds the second one another
+        if (state.isHost) tienlen.admit(player);
+        return;
+      }
       table.seats[seatIndex] = player;
       publishRoom();
       addChat('Phòng', `${player.name} đã ngồi vào bàn.`);

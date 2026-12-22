@@ -84,6 +84,8 @@ export interface GameModule {
   players(): Player[];
   playerLeft(id: string): void;
   hostChanged(id: string): void;
+  /** Host: make sure this player is in the game. */
+  admit(player: Player): void;
   reconnected?(): void;
   handlers: Record<string, (data: Message) => void>;
 }

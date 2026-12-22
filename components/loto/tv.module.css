@@ -21,6 +21,8 @@
 .foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .foot > span { flex: 1; min-width: 160px; color: var(--on-shutter-soft); font-weight: 600; }
 
+/* Over the page, so the grid keeps its rows */
+.trouble { position: fixed; z-index: 20; inset: 0 0 auto; }
 .alert { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 4vw; background: var(--red); color: #fff; animation: alert .25s ease-out; }
 .alert p { font: 400 clamp(3rem, 11vw, 13rem)/1.2 var(--numeral); text-align: center; text-wrap: balance; }
 @keyframes alert { from { clip-path: inset(50% 0); } to { clip-path: inset(0); } }

@@ -1,10 +1,11 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { useEffect } from 'react';
 import { inviteUrl } from '@/lib/app';
 import { setVoice, table, toggleTv } from '@/lib/games/loto';
 import { openDialog, useApp } from '@/lib/store';
-import { CodeCells, Score } from '../ui';
+import { CodeCells, Score, Trouble } from '../ui';
 import { HostControls } from './LotoRoom';
 import { Board, Recent } from './parts';
 import css from './tv.module.css';
@@ -16,9 +17,32 @@ const toggleFullscreen = () => {
   else void document.documentElement.requestFullscreen?.().catch(() => {});
 };
 
+/** A sleeping TV can neither hear new players nor call numbers. */
+function useWakeLock() {
+  useEffect(() => {
+    let lock: WakeLockSentinel | null = null;
+    let gone = false;
+    const hold = async () => {
+      if (document.hidden) return;
+      try {
+        lock = await navigator.wakeLock.request('screen');
+        if (gone) void lock.release();
+      } catch {} // unsupported, or low battery
+    };
+    void hold();
+    document.addEventListener('visibilitychange', hold); // the browser drops the lock when hidden
+    return () => {
+      gone = true;
+      document.removeEventListener('visibilitychange', hold);
+      void lock?.release();
+    };
+  }, []);
+}
+
 /** The room's shared screen: calls the numbers and says who is one number away. */
 export default function TvScreen({ onLeave }: { onLeave: () => void }) {
   const { room, isHost, status } = useApp();
+  useWakeLock();
   const playing = status === 'playing';
   const last = table.drawn.at(-1);
   return (
@@ -66,6 +90,7 @@ export default function TvScreen({ onLeave }: { onLeave: () => void }) {
         <button type="button" className="btn" onClick={onLeave}>Rời phòng</button>
       </footer>
 
+      <div className={css.trouble}><Trouble /></div>
       {table.alert && <div key={table.alert.id} className={css.alert} role="alert"><p>{table.alert.text}</p></div>}
     </main>
   );

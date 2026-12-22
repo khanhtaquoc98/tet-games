@@ -38,7 +38,14 @@ export function start() {
   started = true;
   realtime.onRooms = rooms => { state.rooms = rooms; commit(); };
   realtime.onMessage = receive;
-  realtime.onReconnect = () => game?.reconnected?.();
+  realtime.onReconnect = refreshRoom;
+  realtime.onPresence = () => {
+    const known = new Set(game?.players().map(p => p.id));
+    const isMissing = (id: string) => id !== state.user?.id && id !== state.room?.tvId && !known.has(id);
+    if (state.isHost && realtime.presence.some(p => isMissing(p.id))) callTheRoll();
+    updateTrouble();
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshRoom(); });
   for (const store of ['sessionStorage', 'localStorage'] as const) {
     try {
       const user = JSON.parse(window[store].getItem(SESSION_KEY) || 'null');
@@ -108,10 +115,11 @@ export function publishRoom() {
 }
 
 function resetRoom() {
+  stopCheckIn();
   game?.reset();
   game = null;
   Object.assign(state, {
-    room: null, isHost: false, status: 'waiting', phase: 'idle', chat: [], unread: 0, results: null, dialog: null
+    room: null, isHost: false, status: 'waiting', phase: 'idle', chat: [], unread: 0, results: null, dialog: null, trouble: null
   });
 }
 
@@ -125,6 +133,7 @@ const enqueue = <T>(job: () => Promise<T>): Promise<T> => {
 
 /** Returns the new room's code. */
 export function createRoom(gameType: GameType, config: RoomConfig, asTv: boolean) {
+  wanted = null;
   return enqueue(async () => {
     const user = state.user!;
     resetRoom();
@@ -154,6 +163,7 @@ export function createRoom(gameType: GameType, config: RoomConfig, asTv: boolean
 
 export function joinRoom(rawCode: string, tv = false) {
   const code = rawCode.trim().toUpperCase();
+  wanted = code;
   return enqueue(async () => {
     const user = state.user;
     if (!user || state.room?.id === code) return;
@@ -167,22 +177,23 @@ export function joinRoom(rawCode: string, tv = false) {
       loadGame(typeOfCode(code)),
       realtime.joinRoom(code, { id: user.id, name: user.name, isHost: false })
     ]);
-    // Ask the host up to 4 times: on mobile networks one request or its reply can get lost
-    for (let attempt = 0; attempt < 4 && !reply; attempt++) {
+    // Ask again and again: on mobile networks a request or its reply can get lost. Keep going for
+    // longer while the host is listed in the room, because then only its connection is asleep
+    const hostIsListed = () => realtime.presence.some(p => p.isHost && p.id !== user.id);
+    for (let attempt = 0; !reply && wanted === code && attempt < (hostIsListed() ? 16 : 4); attempt++) {
       realtime.send({ type: 'REQUEST_TABLE_SYNC', requesterId: user.id });
       for (let waited = 0; !reply && waited < 1400; waited += 60) await new Promise(r => setTimeout(r, 60));
       if (realtime.isRoomOffline) break; // no server: asking again cannot help
     }
     onSync = null;
 
-    const hostRoom = realtime.presence.find(p => p.isHost && p.room)?.room;
-    const data = (reply ?? (hostRoom ? { type: 'TABLE_SYNC_REPLY', room: hostRoom } : null)) as Message | null;
-    if (!data?.room) {
-      const offline = realtime.isRoomOffline;
+    const data = reply as Message | null;
+    if (!data?.room || wanted !== code) {
+      const phase = wanted !== code ? 'idle' : realtime.isRoomOffline ? 'offline' : hostIsListed() ? 'silent' : 'notfound';
       await realtime.leaveRoom();
-      realtime.forgetRoom(code);
+      if (phase === 'notfound') realtime.forgetRoom(code);
       resetRoom();
-      state.phase = offline ? 'offline' : 'notfound';
+      state.phase = phase;
       commit();
       return;
     }
@@ -196,11 +207,62 @@ export function joinRoom(rawCode: string, tv = false) {
       phase: 'joined'
     });
     game.enterSynced(data, { tv });
+    checkIn();
     commit();
   });
 }
 
 let onSync: ((data: Message) => void) | null = null;
+let wanted: string | null = null; // the room being entered; leaving clears it and stops the search
+
+/* ----------------------------------------------------------------- roll call */
+
+// Broadcasts are not redelivered. "I am here" is therefore repeated until the host confirms it,
+// and the host asks who is present after it was away or when it sees someone it does not know.
+let checkInTimer: ReturnType<typeof setTimeout> | null = null;
+let unanswered = 0;
+
+function stopCheckIn() {
+  if (checkInTimer) clearTimeout(checkInTimer);
+  checkInTimer = null;
+  unanswered = 0;
+}
+
+function checkIn() {
+  stopCheckIn();
+  const tick = () => {
+    if (!state.room || !state.user || state.isHost) return stopCheckIn();
+    const me = game?.players().find(p => p.id === state.user!.id) ?? null;
+    realtime.send({ type: 'CHECK_IN', playerId: state.user.id, player: me, isTv: state.room.tvId === state.user.id });
+    unanswered++;
+    updateTrouble();
+    checkInTimer = setTimeout(tick, unanswered < 5 ? 1500 : 4000);
+  };
+  tick();
+}
+
+let rollCalledAt = 0;
+function callTheRoll() {
+  if (Date.now() - rollCalledAt < 1000) return;
+  rollCalledAt = Date.now();
+  realtime.send({ type: 'WHO_IS_HERE' });
+}
+
+/** After a dropped connection or a sleeping screen: catch up on whatever was missed. */
+function refreshRoom() {
+  if (state.phase !== 'joined') return;
+  if (state.isHost) return callTheRoll();
+  checkIn();
+  game?.reconnected?.();
+}
+
+function updateTrouble() {
+  if (state.phase !== 'joined') return;
+  const trouble = realtime.isRoomOffline ? 'offline' : unanswered > 3 ? 'silent' : null;
+  if (trouble === state.trouble) return;
+  state.trouble = trouble;
+  commit();
+}
 
 /** Hand the room to someone else, or close it when nobody is left. */
 function sayGoodbye() {
@@ -216,6 +278,7 @@ function sayGoodbye() {
 }
 
 export function leaveRoom() {
+  wanted = null;
   return enqueue(async () => {
     if (state.phase === 'idle') return;
     sayGoodbye();
@@ -265,6 +328,13 @@ function applyHost(id: string) {
   state.isHost = state.user?.id === id;
   game?.players().forEach(p => { p.isHost = p.id === id; });
   game?.hostChanged(id);
+  realtime.setHost(state.isHost, state.room);
+  if (state.isHost) {
+    stopCheckIn();
+    callTheRoll();
+  } else {
+    checkIn();
+  }
 }
 
 export function kickPlayer(player: Player) {
@@ -287,6 +357,21 @@ function receive(data: Message) {
 }
 
 const shared: Record<string, (data: Message) => void> = {
+  WHO_IS_HERE() {
+    if (!state.isHost) checkIn();
+  },
+  CHECK_IN(data) {
+    if (!state.isHost) return;
+    if (data.isTv) state.room!.tvId = data.playerId;
+    else if (data.player) game?.admit(data.player);
+    realtime.send({ type: 'CHECKED_IN', targetId: data.playerId, room: state.room });
+  },
+  CHECKED_IN(data) {
+    if (state.isHost || data.targetId !== state.user?.id) return;
+    stopCheckIn();
+    Object.assign(state.room!, data.room);
+    updateTrouble();
+  },
   REQUEST_TABLE_SYNC(data) {
     if (!state.isHost) return;
     realtime.send({

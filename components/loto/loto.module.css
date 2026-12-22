@@ -43,13 +43,14 @@
 .pickHead h2 { font-size: 1.4rem; }
 .pickHead p { color: var(--on-shutter-soft); }
 .picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 16px 12px; }
+.picker li { min-width: 0; }
 .picker li { content-visibility: auto; contain-intrinsic-size: 148px 300px; }
-.picker button { display: grid; gap: 0; width: 100%; padding: 6px; border: 0; border-radius: 4px; background: none; text-align: left; }
+.picker button { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; width: 100%; padding: 6px; border: 0; border-radius: 4px; background: none; text-align: left; }
 .picker b { margin-top: 8px; line-height: 1.3; }
 .picker small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--on-shutter-soft); }
 .picker button[aria-pressed='true'] { background: var(--mai); color: var(--ink); }
 .picker button[aria-pressed='true'] small { color: inherit; font-weight: 600; }
-.picker img { display: block; width: 100%; height: auto; }
+.picker img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 5; object-fit: cover; }
 .picker button:disabled img { opacity: .3; }
 
 /* 1-90 board and players */
@@ -75,7 +76,7 @@
   /* A whole ticket fits between the header and the Kinh bar */
   .ticket { flex: none; width: min(100%, max(290px, (100dvh - 168px) * .6)); }
   .current { width: 72px; }
-  .picker { grid-template-columns: repeat(3, 1fr); gap: 12px 4px; }
+  .picker { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 4px; }
   .picker button { padding: 4px; }
   .kinh { gap: 12px; padding-inline: 14px; }
   .kinh p { flex: 1; font-size: .95rem; }
