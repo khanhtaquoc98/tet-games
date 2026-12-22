@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Chặt Heo & Lô Tô Tân Tân - Sòng Bài & Hội Xuân Realtime</title>
+  <meta name="description"
+    content="Cổng game Tiến Lên Miền Nam (Chặt Heo) & Lô Tô Tân Tân truyền thống Realtime nhiều người chơi. Tạo nhiều phòng, mời bạn bè qua link/mã phòng.">
+  <link rel="stylesheet" href="./css/style.css?v=20261222_loto">
+  <link rel="stylesheet" href="./css/cards.css?v=20261217_2000">
+  <link rel="stylesheet" href="./css/loto.css?v=20261222_loto">
+</head>
+
+<body>
+  <!-- Global Top Bar -->
+  <header class="app-header">
+    <div class="logo-brand" id="btnGoHome">
+      <span class="logo-icon">🐷</span>
+      <span class="logo-text">CHẶT HEO &amp; LÔ TÔ</span>
+      <span class="logo-badge">Realtime Club</span>
+    </div>
+
+    <div class="header-actions">
+      <!-- Authenticated User Pill -->
+      <div class="user-account-pill" id="headerUserPill" style="display: none;">
+        <button type="button" class="user-pill-profile" id="btnOpenProfile" title="Đổi username">
+          <span class="user-pill-avatar" id="playerAvatarDisplay">😎</span>
+          <span class="user-pill-name" id="playerNameDisplay">Người Chơi</span>
+        </button>
+        <button type="button" class="btn-logout-mini" id="btnLogout" title="Thoát và đổi người chơi">
+          Đăng xuất
+        </button>
+      </div>
+
+      <!-- Rules Button -->
+      <button class="btn-tb" id="btnOpenRules" title="Xem luật chơi Chặt Heo &amp; Lô Tô">
+        <span class="btn-tb-icon">📜</span> <span class="hide-xs">Luật chơi</span>
+      </button>
+
+      <!-- Audio Mute Toggle -->
+      <button class="btn-icon" id="btnToggleAudio" title="Bật/Tắt âm thanh">
+        🔊
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       SCREEN 0: USERNAME GATE
+       ======================================================================== -->
+  <main class="view-screen active" id="authScreen">
+    <div class="auth-gate-container">
+      <div class="auth-card">
+        <div class="auth-hero">
+          <div class="auth-hero-icons">🃏 🐷 🎱</div>
+          <span class="portal-badge">👤 CHỈ CẦN USERNAME</span>
+          <h1 class="auth-title">Cổng Game Hội Quán</h1>
+          <p class="auth-subtitle">
+            Nhập username để tạo phòng chơi <b>Tiến Lên Miền Nam</b> hoặc <b>Lô Tô Tân Tân</b> và mời bạn bè cùng chơi!
+          </p>
+        </div>
+
+        <!-- Pending Invite Notice (Shown if user opened an invite link ?room=XXXX before logging in) -->
+        <div class="invite-pending-banner" id="authInviteNotice" style="display: none;">
+          <span>💌</span>
+          <div>
+            Bạn đang được mời vào phòng <strong id="authInviteRoomCode">HEO-8888</strong>.
+            Nhập username là vào bàn ngay!
+          </div>
+        </div>
+
+        <!-- Auth Error Box -->
+        <div class="auth-error-box" id="authErrorBox" style="display: none;"></div>
+
+        <form id="loginForm" class="auth-form">
+          <div class="form-group">
+            <label class="form-label" for="loginUsername">Username</label>
+            <input type="text" id="loginUsername" class="form-input" placeholder="Ví dụ: Tuấn Thần Bài"
+              autocomplete="nickname" required minlength="2" maxlength="18">
+          </div>
+          <div class="form-group">
+            <label class="form-label">🎭 Chọn Avatar Đại Diện</label>
+            <div class="avatar-choices" id="authAvatarChoices">
+              <span class="avatar-option selected" data-avatar="😎">😎</span>
+              <span class="avatar-option" data-avatar="🤠">🤠</span>
+              <span class="avatar-option" data-avatar="🥷">🥷</span>
+              <span class="avatar-option" data-avatar="👑">👑</span>
+              <span class="avatar-option" data-avatar="🦁">🦁</span>
+              <span class="avatar-option" data-avatar="🐼">🐼</span>
+              <span class="avatar-option" data-avatar="🦊">🦊</span>
+              <span class="avatar-option" data-avatar="🐷">🐷</span>
+            </div>
+          </div>
+          <button type="submit" class="btn-gold auth-submit-btn" id="btnLoginSubmit">
+            🚀 Vào Chơi Ngay
+          </button>
+        </form>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================================================
+       SCREEN 1: MULTI-ROOM LOBBY & GAME SELECTOR
+       ======================================================================== -->
+  <section class="view-screen" id="lobbyScreen">
+    <div class="multi-lobby-container">
+      <!-- Top Hero Banner -->
+      <div class="multi-lobby-hero">
+        <div class="hero-left">
+          <div class="hero-greeting">
+            Xin chào, <strong id="lobbyWelcomeName">Game Thủ</strong> 👋
+          </div>
+          <h1 class="hero-heading">Sảnh Phòng Chơi Trực Tuyến</h1>
+          <p class="hero-desc">
+            Tạo không giới hạn phòng chơi riêng, gửi link hoặc mã phòng mời bạn bè vào chiến ngay!
+          </p>
+        </div>
+
+        <div class="hero-right-actions">
+          <!-- Join by Room Code Form -->
+          <form class="quick-join-bar" id="quickJoinCodeForm">
+            <input type="text" id="joinRoomCodeInput" class="quick-join-input"
+              placeholder="Nhập mã phòng (VD: HEO-1234)" maxlength="16" autocomplete="off">
+            <button type="submit" class="btn-glass">
+              🔑 Vào Mã
+            </button>
+          </form>
+
+          <!-- Create New Room Button -->
+          <button type="button" class="btn-gold btn-create-room-hero" id="btnOpenNewRoomModal">
+            ➕ Tạo Phòng Mới
+          </button>
+        </div>
+      </div>
+
+      <!-- Featured Game Cards (Quick Launchers) -->
+      <div class="game-showcase-grid">
+        <!-- Card 1: Tiến Lên Miền Nam -->
+        <div class="game-showcase-card card-tlmn">
+          <div class="showcase-badge">🔥 Kinh Điển</div>
+          <div class="showcase-content">
+            <div class="showcase-icon">🃏🐷</div>
+            <div>
+              <h2>Tiến Lên Miền Nam (Chặt Heo)</h2>
+              <p>2 - 4 người chơi • Đếm lá / Nhất Nhì Ba Bét • Chặt heo, Tới trắng, Cóng x2, Bot AI thông minh.</p>
+            </div>
+          </div>
+          <button type="button" class="btn-gold showcase-btn" data-quick-create="tienlen">
+            🃏 Tạo Phòng Tiến Lên
+          </button>
+        </div>
+
+        <!-- Card 2: Lô Tô Tân Tân -->
+        <div class="game-showcase-card card-loto">
+          <div class="showcase-badge badge-new">🎊 Trò Chơi Mới</div>
+          <div class="showcase-content">
+            <div class="showcase-icon">🎱🎟️</div>
+            <div>
+              <h2>Lô Tô Hội Xuân (Vé Tân Tân)</h2>
+              <p>2 - 16 người chơi • 16 tờ vé Lô Tô giấy Tân Tân 8 màu chuẩn truyền thống • Bốc số tự động / thủ công &amp; Hô KINH!</p>
+            </div>
+          </div>
+          <button type="button" class="btn-loto-primary showcase-btn" data-quick-create="loto">
+            🎱 Tạo Phòng Lô Tô
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Rooms Filter & List -->
+      <div class="rooms-panel">
+        <div class="rooms-panel-header">
+          <div class="rooms-filter-tabs">
+            <button type="button" class="filter-tab active" data-filter="all">
+              🌐 Tất cả phòng <span class="room-count-pill" id="countRoomsAll">0</span>
+            </button>
+            <button type="button" class="filter-tab" data-filter="tienlen">
+              🃏 Tiến Lên <span class="room-count-pill" id="countRoomsTienlen">0</span>
+            </button>
+            <button type="button" class="filter-tab" data-filter="loto">
+              🎱 Lô Tô <span class="room-count-pill" id="countRoomsLoto">0</span>
+            </button>
+          </div>
+          <button type="button" class="btn-tb" id="btnRefreshRooms" title="Làm mới danh sách phòng">
+            🔄 Làm mới
+          </button>
+        </div>
+
+        <div class="rooms-grid" id="roomsListContainer">
+          <!-- Dynamically populated active room cards -->
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       SCREEN 2: TIẾN LÊN MIỀN NAM GAME TABLE SCREEN
+       ======================================================================== -->
+  <section class="view-screen" id="gameScreen">
+    <div class="game-screen">
+      <!-- In-Game Top Bar -->
+      <div class="game-top-bar">
+        <div class="table-info-box" id="tlmnRoomInfoBox" title="Bấm để mở bảng mời bạn bè">
+          <div class="info-row">Mã : <span id="tableRoomCode">HEO-8888</span> 📋</div>
+          <div class="info-row">Điểm/ván : <span id="tableRoomBet">1 điểm</span></div>
+          <span id="tableRoomName" style="display: none;">Phòng Sát Phạt</span>
+          <span id="spectatorBadge" class="badge-spectator" style="display: none;">👁️ Khán Giả</span>
+        </div>
+
+        <!-- Top Right Actions: Invite Friend CTA + 3-Dots Menu + Exit -->
+        <div class="top-bar-actions">
+          <button type="button" class="btn-invite-pill" id="btnCopyInvite" title="Mời bạn bè vào phòng này">
+            🔗 Mời bạn bè
+          </button>
+
+          <div class="table-menu-wrapper" id="tableMenuWrapper">
+            <button class="btn-table-menu" id="btnTableMenu" title="Menu tùy chọn bàn chơi">
+              <span class="dots-icon">⋮</span>
+            </button>
+
+            <div class="table-menu-dropdown" id="tableMenuDropdown">
+              <div class="menu-dropdown-header">Tùy Chọn Bàn Chơi</div>
+              <button class="menu-dropdown-item" id="menuItemHostSettings" style="display: none;">
+                <span class="item-icon">⚙️</span> Cài đặt phòng
+              </button>
+              <button class="menu-dropdown-item" id="menuItemHostAdjustScores" style="display: none;">
+                <span class="item-icon">⭐</span> Chỉnh điểm
+              </button>
+              <button class="menu-dropdown-item" id="menuItemInGameRules">
+                <span class="item-icon">📜</span> Xem luật chơi
+              </button>
+              <button class="menu-dropdown-item" id="menuItemCopyInvite">
+                <span class="item-icon">🔗</span> Mời bạn bè
+              </button>
+              <button class="menu-dropdown-item" id="menuItemMatchHistory">
+                <span class="item-icon">📊</span> Lịch sử ván trước
+              </button>
+              <button class="menu-dropdown-item" id="menuItemChat">
+                <span class="item-icon">💬</span> Chat &amp; Gáy
+              </button>
+              <button class="menu-dropdown-item menu-item-warning" id="menuItemLeaveSeat" style="display: none;">
+                <span id="menuItemLeaveSeatText">Rời ghế</span>
+              </button>
+              <div class="menu-dropdown-divider"></div>
+              <button class="menu-dropdown-item menu-item-danger" id="menuItemLeaveRoom">
+                <span class="item-icon">🚪</span> Rời phòng
+              </button>
+            </div>
+          </div>
+
+          <button class="btn-table-exit" id="btnLeaveRoom" title="Rời khỏi bàn chơi về sảnh">
+            <span class="exit-icon">↪</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Poker Table Outer Felt -->
+      <div class="poker-table-outer">
+        <div class="poker-felt">
+          <div class="felt-racetrack-ring"></div>
+
+          <!-- SEAT TOP -->
+          <div class="seat seat-top" id="seat-top"></div>
+
+          <!-- SEAT LEFT -->
+          <div class="seat seat-left" id="seat-left"></div>
+
+          <!-- SEAT RIGHT -->
+          <div class="seat seat-right" id="seat-right"></div>
+
+          <!-- CENTER TRICK DISCARD ZONE & WAITING CONTROLS -->
+          <div class="table-center-zone">
+            <div class="center-trick-label" id="centerTrickLabel" style="display: none;">
+              Vòng mới - Hãy ra bài
+            </div>
+            <div class="trick-pile" id="trickPile"></div>
+
+            <div class="table-center-waiting-actions" id="tableCenterWaitingActions">
+              <button class="btn-action btn-action-start" id="btnStartGame" style="display: none;">
+                🚀 Bắt đầu ván
+              </button>
+              <button class="btn-action btn-action-ready" id="btnReadyToggle" style="display: none;">
+                ✅ Sẵn sàng
+              </button>
+              <button class="btn-action btn-action-bot" id="btnAddBotBtn" style="display: none;">
+                ➕ Thêm Bot
+              </button>
+            </div>
+
+            <!-- Animated Deck Shuffle Overlay -->
+            <div class="shuffle-overlay" id="shuffleOverlay" style="display: none;">
+              <div class="shuffle-deck-wrapper">
+                <div class="deck-half deck-left"></div>
+                <div class="deck-half deck-right"></div>
+              </div>
+              <div class="shuffle-status" id="shuffleStatusText">🔀 Đang xáo bài...</div>
+            </div>
+          </div>
+
+          <!-- SEAT BOTTOM (ME) -->
+          <div class="seat seat-bottom" id="seat-bottom">
+            <div class="bottom-player-avatar-box" id="bottomPlayerBox">
+              <div class="avatar-wrapper me-avatar">
+                <span class="seat-badge-crown" id="bottomHostCrown" style="display: none;">👑</span>
+                <span class="seat-avatar" id="bottomSeatAvatar">😎</span>
+                <span class="seat-badge-ready" id="bottomReadyBadge" style="display: none;">✅ Sẵn sàng</span>
+                <div class="turn-timer-badge" id="myTurnTimerBadge" style="display: none;">20</div>
+                <div class="action-bubble" id="bubble-0" style="display: none;"></div>
+              </div>
+              <div class="player-info-pill">
+                <span class="seat-name" id="bottomSeatName">Player</span>
+                <span class="seat-coins" id="bottomSeatCoins">0 điểm</span>
+              </div>
+            </div>
+
+            <div class="player-box clickable-seat" id="bottomEmptySeatBox"
+              style="display: none; align-items: center; justify-content: center; flex-direction: column; cursor: pointer;">
+              <div class="seat-empty-btn" title="Bấm để ngồi vào ghế này">🪑</div>
+              <span class="seat-empty-label"
+                style="font-size: 0.72rem; color: #86efac; margin-top: 3px; font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,0.8);">
+                Vào ghế 1
+              </span>
+            </div>
+
+            <div class="player-controls">
+              <div id="pendingLeaveBanner" class="pending-leave-banner" style="display: none;">
+                <span>⏳</span>
+                <span>Bạn đã xin rời ghế. Sẽ chuyển thành Khán Giả sau khi kết thúc ván.</span>
+                <button type="button" id="btnCancelPendingLeave" class="btn-cancel-leaving">Hủy</button>
+              </div>
+
+              <div class="spectator-hud" id="spectatorHUD" style="display: none;">
+                <span class="spectator-icon">👁️</span>
+                <div>
+                  <strong>Bạn đang là Khán Giả</strong>
+                  <p id="spectatorHUDText">Bấm vào ghế trống trên bàn hoặc nút bên dưới để tham gia!</p>
+                </div>
+                <button class="btn-action btn-gold" id="btnSpectatorTakeSeat"
+                  style="display: none; padding: 6px 14px; margin-left: auto;">
+                  🪑 Vào chơi
+                </button>
+              </div>
+
+              <div class="player-action-buttons" id="playerActionButtons" style="display: none;">
+                <div class="in-turn-btn-wrapper">
+                  <button class="btn-action btn-capsule btn-capsule-pass" id="btnPassTurn" disabled>
+                    BỎ LƯỢT
+                  </button>
+                </div>
+                <button class="btn-action btn-capsule btn-capsule-hint" id="btnHintCards">
+                  GỢI Ý
+                </button>
+                <button class="btn-action btn-capsule btn-capsule-play" id="btnPlayCards" disabled>
+                  ĐÁNH BÀI <span id="selectedCount" style="display: none;">0</span>
+                </button>
+              </div>
+
+              <div class="hand-cards-container" id="myHandContainer"></div>
+            </div>
+
+            <div class="bottom-right-dock">
+              <button class="btn-dock btn-dock-chat" id="btnToggleChat" title="Chat &amp; Tương tác">
+                💬
+              </button>
+              <button class="btn-dock btn-dock-sort" id="btnSortCards" title="Xếp bài">
+                XẾP
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       SCREEN 3: LÔ TÔ TÂN TÂN REALTIME GAME SCREEN
+       ======================================================================== -->
+  <section class="view-screen" id="lotoScreen">
+    <div class="loto-arena">
+      <!-- Lô Tô Top Bar -->
+      <div class="loto-top-bar">
+        <div class="loto-room-meta" id="lotoRoomInfoBox" title="Bấm để mời bạn bè vào phòng Lô Tô">
+          <span class="loto-game-pill">🎱 LÔ TÔ TÂN TÂN</span>
+          <div class="loto-meta-details">
+            <strong id="lotoRoomNameDisplay">Hội Xuân Lô Tô</strong>
+            <span>Mã: <b id="lotoRoomCodeDisplay">LOTO-6868</b> • Điểm vé: <b id="lotoRoomBetDisplay">1 điểm</b></span>
+          </div>
+        </div>
+
+        <div class="loto-top-actions">
+          <button type="button" class="btn-invite-pill" id="btnLotoInvite">
+            🔗 Mời bạn bè
+          </button>
+          <button type="button" class="btn-tb" id="btnLotoTv" title="Biến máy này thành màn hình gọi số">
+            📺 Chiếu TV
+          </button>
+          <button type="button" class="btn-tb" id="btnLotoFullscreen">
+            ⛶ Toàn màn hình
+          </button>
+          <button type="button" class="btn-tb" id="btnLotoChat">
+            💬 Chat
+          </button>
+          <button type="button" class="btn-tb btn-tb-host" id="btnLotoAdjustScores" style="display: none;">
+            ⭐ Chỉnh điểm
+          </button>
+          <button type="button" class="btn-tb btn-tb-danger" id="btnLotoLeaveRoom">
+            🚪 Rời phòng
+          </button>
+        </div>
+      </div>
+
+      <div class="loto-tv-alert" id="lotoTvAlert" role="status"></div>
+
+      <!-- Main 2-Column Responsive Lô Tô Layout -->
+      <div class="loto-workspace">
+        <!-- LEFT COLUMN: Number Caller Stage, Recent Balls, Players & Master 1-90 Board -->
+        <div class="loto-sidebar">
+          <!-- Caller Drum Card -->
+          <div class="loto-caller-card">
+            <div class="caller-header">
+              <span class="caller-status-badge" id="lotoStatusBadge">⏳ Đang chọn vé...</span>
+              <label class="loto-voice-toggle" title="Đọc giọng tiếng Việt khi bốc số">
+                <input type="checkbox" id="lotoVoiceCheckbox" checked>
+                <span>🔊 Giọng hô</span>
+              </label>
+            </div>
+
+            <div class="caller-stage">
+              <div class="loto-big-ball" id="lotoCurrentBall">--</div>
+              <div class="caller-chant-box">
+                <div class="caller-chant-text" id="lotoChantText">Chọn tờ vé Lô Tô may mắn của bạn để bắt đầu!</div>
+                <div class="caller-progress-text">
+                  Đã gọi: <strong id="lotoDrawnCount">0</strong> / 90 số
+                </div>
+              </div>
+            </div>
+
+            <!-- Recent 8 Drawn Numbers -->
+            <div class="loto-recent-strip" id="lotoRecentBalls">
+              <span class="recent-placeholder">Chưa có số nào được bốc</span>
+            </div>
+
+            <div class="loto-waiting-players" id="lotoWaitingPlayersBox" style="display: none;" aria-live="polite">
+              🔥 <strong>Đang cân (đợi 1 số):</strong> <span id="lotoWaitingPlayers"></span>
+            </div>
+
+            <!-- Host Controls (Start / Auto Draw / Manual Draw) -->
+            <div class="loto-host-controls" id="lotoHostControls" style="display: none;">
+              <button type="button" class="btn-gold loto-ctrl-btn" id="btnLotoStartGame">
+                🚀 Bắt Đầu Ván Lô Tô
+              </button>
+              <button type="button" class="btn-loto-primary loto-ctrl-btn" id="btnLotoDrawNext" style="display: none;">
+                🎱 Bốc Số Tiếp Theo
+              </button>
+              <button type="button" class="btn-glass loto-ctrl-btn" id="btnLotoToggleAuto" style="display: none;">
+                ⏸️ Tạm dừng tự động
+              </button>
+            </div>
+          </div>
+
+          <!-- TV mode, before a match: scan to join -->
+          <div class="loto-tv-join">
+            <h2>📱 Quét QR để vào phòng</h2>
+            <div class="invite-qr" id="lotoTvQr" aria-label="Mã QR vào phòng"></div>
+            <p>Mã phòng: <strong id="lotoTvRoomCode"></strong></p>
+          </div>
+
+          <!-- Players in Lô Tô Room -->
+          <div class="loto-players-card">
+            <div class="loto-card-title">
+              <span>👥 Người Chơi Trong Phòng (<span id="lotoPlayerCount">1</span>)</span>
+              <button type="button" class="btn-mini-bot" id="btnLotoAddBot" style="display: none;">🤖 +Bot</button>
+            </div>
+            <div class="loto-players-list" id="lotoPlayersList">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+
+          <!-- Master 1-90 Board (Collapsible / Compact) -->
+          <div class="loto-master-board-card">
+            <div class="loto-card-title">
+              <span>🔢 Bảng Dò 90 Số Đã Ra</span>
+              <label class="loto-auto-mark-toggle" title="Tự động đánh dấu khi số ra">
+                <input type="checkbox" id="lotoAutoMarkCheckbox">
+                <span>Tự dò vé</span>
+              </label>
+            </div>
+            <div class="loto-master-grid" id="lotoMasterGrid">
+              <!-- 1..90 cells -->
+            </div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: Ticket Picker (Waiting) OR Authentic Lô Tô Image Sheet Interactive Board -->
+        <div class="loto-ticket-stage">
+          <!-- PHASE A: WAITING - CHOOSE YOUR TÂN TÂN TICKET FROM 16 ASSETS -->
+          <div class="loto-picker-panel" id="lotoPickerPanel">
+            <div class="picker-header">
+              <div>
+                <h2>🎟️ Chọn Tờ Vé Lô Tô Tân Tân Của Bạn</h2>
+                <p>Mỗi tờ vé gốc trong bộ Lô Tô giấy có 3 khung (9 hàng &times; 5 số). Mỗi người chọn 1-2 tờ vé không trùng nhau!</p>
+              </div>
+              <span class="selected-ticket-count" id="mySelectedSheetsBadge">Đã chọn: 1 tờ</span>
+            </div>
+
+            <div class="loto-sheets-gallery" id="lotoSheetsGallery">
+              <!-- All 16 /assets/loto/*.jpg cards rendered here with live owner badges -->
+            </div>
+          </div>
+
+          <!-- PHASE B: PLAYING / ACTIVE TICKET PLAYGROUND -->
+          <div class="loto-active-board" id="lotoActiveBoard">
+            <div class="active-ticket-toolbar">
+              <div class="my-ticket-tabs" id="myActiveTicketTabs">
+                <!-- Tabs if player holds 1 or 2 sheets -->
+              </div>
+
+              <div class="kinh-action-bar">
+                <button type="button" class="btn-tb" id="btnSwitchTicketModal" style="display: none;">
+                  🔄 Đổi vé khác
+                </button>
+                <button type="button" class="btn-kinh-shout" id="btnShoutKinh" disabled>
+                  🎉 HÔ KINH! (5 Số Thẳng Hàng)
+                </button>
+              </div>
+            </div>
+
+            <!-- Waiting Alert ("Sắp Kinh / Đợi số") -->
+            <div class="loto-waiting-alert" id="lotoWaitingAlert" style="display: none;">
+              🔥 <strong>SẮP KINH (ĐỢI SỐ):</strong> Hàng của bạn đang chờ số <span id="lotoWaitingNumbersList"></span>!
+            </div>
+
+            <!-- Authentic Tân Tân Paper Ticket Image + Interactive Clickable Number Cells Overlay -->
+            <div class="loto-tickets-display-wrap" id="lotoTicketsDisplayWrap">
+              <!-- Rendered ticket image(s) with exact 3-block interactive overlays -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CHAT & EMOTE DRAWER (Shared across Tiến Lên & Lô Tô) -->
+  <aside class="chat-drawer" id="chatDrawer">
+    <div class="chat-header">
+      <span>💬 Chat &amp; Tương tác</span>
+      <button class="modal-close" id="btnCloseChat">×</button>
+    </div>
+    <div class="quick-shouts">
+      <button class="quick-shout-btn" data-shout="Chặt đê anh em ơi! 🔥">Chặt đê! 🔥</button>
+      <button class="quick-shout-btn" data-shout="Sắp KINH rồi nha anh em! 🎱">Sắp Kinh! 🎱</button>
+      <button class="quick-shout-btn" data-shout="Cờ ra con mấy đây! 🎊">Cờ ra số mấy 🎊</button>
+      <button class="quick-shout-btn" data-shout="Đen thôi, đỏ quên đi! 😎">Đen thôi 😎</button>
+      <button class="quick-shout-btn" data-shout="Nhanh tay lên bạn ơi ⏱️">Nhanh tay ⏱️</button>
+      <button class="quick-shout-btn" data-shout="Cay thế nhờ! 🌶️">Cay thế 🌶️</button>
+    </div>
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-msg-item">
+        <span class="chat-msg-sender">Hệ thống:</span> Chào mừng bạn đến với cổng game!
+      </div>
+    </div>
+    <form class="chat-input-bar" id="chatForm">
+      <input type="text" class="chat-input" id="chatInput" placeholder="Nhập tin nhắn..." maxlength="100"
+        autocomplete="off">
+      <button type="submit" class="btn-action btn-gold" style="padding: 6px 14px; margin-left: 6px;">Gửi</button>
+    </form>
+  </aside>
+
+  <!-- ========================================================================
+       MODAL: CREATE / CONFIGURE ROOM (Supports Multi-Room Tiến Lên & Lô Tô)
+       ======================================================================== -->
+  <div class="modal-overlay" id="createRoomModal">
+    <div class="modal-box" style="max-width: 520px;">
+      <div class="modal-header">
+        <h2 class="modal-title" id="createRoomModalTitle">➕ Tạo Phòng Chơi Mới</h2>
+        <button class="modal-close" id="btnCloseCreateRoom">×</button>
+      </div>
+      <form id="createRoomForm">
+        <!-- Game Type Selector -->
+        <div class="form-group" id="createRoomGameTypeGroup">
+          <label class="form-label">Chọn Trò Chơi</label>
+          <div class="game-type-radio-grid">
+            <label class="game-type-option active" id="optGameTienLen">
+              <input type="radio" name="gameType" value="tienlen" checked>
+              <span class="gt-icon">🃏</span>
+              <div>
+                <strong>Tiến Lên Miền Nam</strong>
+                <small>2 - 4 người • Chặt Heo</small>
+              </div>
+            </label>
+            <label class="game-type-option" id="optGameLoto">
+              <input type="radio" name="gameType" value="loto">
+              <span class="gt-icon">🎱</span>
+              <div>
+                <strong>Lô Tô Tân Tân</strong>
+                <small>2 - 16 người • Dò vé thật</small>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Tên phòng</label>
+          <input type="text" class="form-input" id="newRoomName" value="Phòng Sát Phạt" required maxlength="32">
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">Điểm mỗi ván / vé</label>
+            <select class="form-select" id="newRoomBet">
+              <option value="1" selected>1 điểm</option>
+              <option value="2">2 điểm</option>
+              <option value="5">5 điểm</option>
+              <option value="10">10 điểm</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Số người tối đa</label>
+            <select class="form-select" id="newRoomMaxPlayers">
+              <option value="4" selected>4 Người</option>
+              <option value="3">3 Người</option>
+              <option value="2">2 Người (Solo)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Tiến Lên Specific Options -->
+        <div id="tlmnSpecificFields">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label class="form-label">Thời gian mỗi lượt</label>
+              <select class="form-select" id="newRoomTurnTime">
+                <option value="15">15 giây (Nhanh)</option>
+                <option value="20" selected>20 giây (Chuẩn)</option>
+                <option value="30">30 giây (Thoải mái)</option>
+                <option value="45">45 giây</option>
+                <option value="0">Không giới hạn ♾️</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Luật chơi</label>
+              <select class="form-select" id="newRoomGameMode">
+                <option value="nhat_nhi_ba_bet" selected>Nhất Nhì Ba Bét</option>
+                <option value="dem_la">Đếm Lá</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Lô Tô Specific Options -->
+        <div id="lotoSpecificFields" style="display: none;">
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <div class="form-group">
+              <label class="form-label">Tốc độ hô số tự động</label>
+              <select class="form-select" id="newRoomDrawInterval">
+                <option value="3">3 giây / số (Nhanh)</option>
+                <option value="4" selected>4 giây / số (Vừa)</option>
+                <option value="6">6 giây / số (Thong thả)</option>
+                <option value="0">Bốc tay thủ công (Chủ phòng bấm)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Số tờ vé tối đa / người</label>
+              <select class="form-select" id="newRoomMaxSheets">
+                <option value="1">1 tờ vé / người</option>
+                <option value="2" selected>Tối đa 2 tờ vé / người</option>
+              </select>
+            </div>
+          </div>
+          <label class="loto-tv-option">
+            <input type="checkbox" id="newRoomLotoTv">
+            <span>📺 Máy này là màn hình TV <small>(chỉ gọi số, mọi người chơi bằng điện thoại)</small></span>
+          </label>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: center;">
+          <div class="form-group" style="margin-bottom: 8px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.88rem; font-weight: 600;">
+              <input type="checkbox" id="newRoomAllowBots" checked>
+              Cho phép thêm Bot AI
+            </label>
+          </div>
+          <div class="form-group" style="margin-bottom: 8px;">
+            <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.88rem; font-weight: 600;">
+              <input type="checkbox" id="newRoomPrivate">
+              🔒 Phòng riêng (Ẩn khỏi sảnh)
+            </label>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-gold" id="btnSubmitCreateRoom"
+          style="width: 100%; justify-content: center; margin-top: 12px; padding: 12px; font-size: 1rem;">
+          🚀 Tạo Phòng &amp; Vào Bàn Ngay
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL: INVITE FRIENDS (Share Direct Link + Room Code + Web Share)
+       ======================================================================== -->
+  <div class="modal-overlay" id="inviteModal">
+    <div class="modal-box" style="max-width: 460px; text-align: center;">
+      <div class="modal-header">
+        <h2 class="modal-title">🔗 Mời Bạn Bè Vào Phòng</h2>
+        <button class="modal-close" id="btnCloseInviteModal">×</button>
+      </div>
+
+      <p style="color: #475569; font-size: 0.9rem; line-height: 1.5; margin-bottom: 16px;">
+        Quét <b>mã QR</b> là vào thẳng phòng. Ai chưa có username thì nhập một lần rồi vào luôn.
+      </p>
+
+      <div class="invite-qr" id="inviteQr" aria-label="Mã QR vào phòng"></div>
+
+      <div class="invite-code-showcase">
+        <span class="invite-code-label">MÃ PHÒNG CỦA BẠN</span>
+        <div class="invite-code-row">
+          <strong id="inviteModalRoomCode">HEO-8888</strong>
+          <button type="button" class="btn-tb" id="btnCopyRoomCodeOnly">📋 Chép mã</button>
+        </div>
+      </div>
+
+      <div class="form-group" style="text-align: left; margin-top: 14px;">
+        <label class="form-label">Đường dẫn mời trực tiếp</label>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" class="form-input" id="inviteModalUrlInput" readonly style="font-size: 0.85rem; background: #f8fafc;">
+          <button type="button" class="btn-gold" id="btnCopyInviteUrl" style="white-space: nowrap;">
+            🔗 Sao chép
+          </button>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 10px; margin-top: 16px;">
+        <button type="button" class="btn-glass" id="btnNativeShareInvite" style="flex: 1; display: none;">
+          📤 Chia sẻ nhanh
+        </button>
+        <button type="button" class="btn-glass" id="btnDoneInviteModal" style="flex: 1;">
+          Đóng
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: EMPTY SEAT ACTION (Switch Seat / Add Bot) -->
+  <div class="modal-overlay" id="emptySeatModal">
+    <div class="modal-box" style="max-width: 400px; text-align: center;">
+      <div class="modal-header" style="justify-content: center;">
+        <h2 class="modal-title" id="emptySeatModalTitle">🪑 Ghế Trống</h2>
+      </div>
+      <div style="margin: 18px 0;">
+        <div style="font-size: 3.2rem; margin-bottom: 8px;">🪑</div>
+        <div style="font-size: 1.15rem; font-weight: 700; color: #d97706;" id="emptySeatModalTargetText">Ghế số 2</div>
+        <p style="color: #475569; margin-top: 8px; font-size: 0.92rem; line-height: 1.5;" id="emptySeatModalDesc">
+          Ghế này đang còn trống. Bạn muốn đổi vị trí sang ghế này?
+        </p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 14px;">
+        <button class="btn-action btn-capsule btn-capsule-play" id="btnConfirmSwitchSeat"
+          style="width: 100%; height: 44px;">
+          🪑 Đổi sang ghế này
+        </button>
+        <button class="btn-action btn-capsule btn-capsule-hint" id="btnAddBotThisSeat"
+          style="width: 100%; height: 44px; display: none;">
+          🤖 Thêm Bot vào ghế này
+        </button>
+        <button class="btn-glass" id="btnCancelEmptySeatModal"
+          style="width: 100%; justify-content: center; height: 38px;">
+          Đóng
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PLAYER MANAGEMENT (TRANSFER HOST / KICK / ADJUST) -->
+  <div class="modal-overlay" id="transferHostModal">
+    <div class="modal-box" style="max-width: 420px; text-align: center;">
+      <div class="modal-header" style="justify-content: center;">
+        <h2 class="modal-title" id="playerManageModalTitle">👑 Quản Lý Người Chơi</h2>
+      </div>
+      <div style="margin: 18px 0;">
+        <div style="font-size: 3.5rem; margin-bottom: 6px;" id="transferTargetAvatar">🤠</div>
+        <div style="font-size: 1.25rem; font-weight: 800; color: #0f172a;" id="transferTargetName">Người Chơi</div>
+        <div style="font-size: 0.85rem; color: #64748b; margin-top: 4px;" id="transferTargetSeatLabel">Ghế số 2 • Người chơi</div>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 16px;">
+        <button class="btn-gold" id="btnQuickAdjustThisPlayer" style="width: 100%; justify-content: center;">
+          ⭐ Chỉnh Điểm Người Chơi Này
+        </button>
+        <button class="btn-action btn-capsule btn-capsule-play" id="btnConfirmTransferHost"
+          style="width: 100%; justify-content: center; height: 44px;">
+          👑 Trao Quyền Chủ Phòng
+        </button>
+        <button class="btn-action btn-capsule btn-capsule-pass" id="btnKickPlayer"
+          style="width: 100%; justify-content: center; height: 44px;">
+          🚫 Đuổi Khỏi Phòng (Kick)
+        </button>
+        <button class="btn-glass" id="btnCancelTransferHost"
+          style="width: 100%; justify-content: center; height: 38px;">
+          Đóng
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: HOST ADJUST PLAYER SCORES -->
+  <div class="modal-overlay" id="hostAdjustScoreModal">
+    <div class="modal-box" style="max-width: 560px;">
+      <div class="modal-header">
+        <h2 class="modal-title">⭐ Quản Lý Điểm Số (Chủ Phòng)</h2>
+        <button class="modal-close" id="btnCloseAdjustScore">×</button>
+      </div>
+      <p style="color: #64748b; font-size: 0.88rem; margin-top: -12px; margin-bottom: 16px;">
+        Chủ phòng có thể thêm, bớt hoặc đặt lại điểm số cho từng người chơi trong phòng.
+      </p>
+      <div id="hostAdjustPlayerList" class="host-adjust-player-list"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: PLAYER PROFILE -->
+  <div class="modal-overlay" id="profileModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title">👤 Đổi Username &amp; Avatar</h2>
+        <button class="modal-close" id="btnCloseProfile">×</button>
+      </div>
+      <form id="profileForm">
+        <div class="form-group">
+          <label class="form-label" for="profileNameInput">Username</label>
+          <input type="text" class="form-input" id="profileNameInput" required minlength="2" maxlength="18">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Chọn Avatar</label>
+          <div class="avatar-choices" id="avatarChoices" style="margin-top: 6px;">
+            <span class="avatar-option" data-avatar="😎">😎</span>
+            <span class="avatar-option" data-avatar="🤠">🤠</span>
+            <span class="avatar-option" data-avatar="🥷">🥷</span>
+            <span class="avatar-option" data-avatar="👑">👑</span>
+            <span class="avatar-option" data-avatar="🦁">🦁</span>
+            <span class="avatar-option" data-avatar="🐼">🐼</span>
+            <span class="avatar-option" data-avatar="🦊">🦊</span>
+            <span class="avatar-option" data-avatar="🐷">🐷</span>
+          </div>
+        </div>
+        <button type="submit" class="btn-gold" style="width: 100%; justify-content: center; margin-top: 10px;">
+          💾 Lưu
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: GAME RULES (TIẾN LÊN & LÔ TÔ) -->
+  <div class="modal-overlay" id="rulesModal">
+    <div class="modal-box" style="max-width: 680px;">
+      <div class="modal-header">
+        <h2 class="modal-title">📜 Luật Chơi Tiến Lên &amp; Lô Tô Tân Tân</h2>
+        <button class="modal-close" id="btnCloseRules">×</button>
+      </div>
+      <div style="font-size: 0.9rem; line-height: 1.6; color: #334155; max-height: 72vh; overflow-y: auto; padding-right: 8px;">
+
+        <!-- Lô Tô Rules -->
+        <div style="background: #fffbeb; padding: 14px; border-radius: 12px; margin-bottom: 14px; border: 1px solid #fde68a; border-left: 4px solid #e11d48;">
+          <h3 style="color: #be123c; font-size: 1.05rem; margin-bottom: 8px;">🎱 1. LUẬT CHƠI LÔ TÔ TÂN TÂN TRUYỀN THỐNG</h3>
+          <ul style="padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem;">
+            <li><b>Bộ vé chuẩn 16 tờ Tân Tân:</b> Có 8 màu sắc (Đỏ, Vàng, Cam, Hồng, Tím, Xanh Dương, Xanh Lá, Xanh Mạ), mỗi màu gồm 2 tờ ghép đủ 90 con số từ <b>1 đến 90</b>.</li>
+            <li><b>Chọn vé &amp; Dò số:</b> Trước khi bắt đầu ván, mỗi người chơi chọn 1 hoặc 2 tờ vé yêu thích. Khi lồng cầu quay ra số nào, bạn bấm trực tiếp lên con số đó trên tờ vé giấy (hoặc bật chế độ <i>Tự dò vé</i>).</li>
+            <li><b>Báo Đợi (Sắp Kinh):</b> Khi 1 hàng ngang có đủ <b>4/5 số</b> đã ra, hệ thống sẽ tự động báo trạng thái <b>"Đang Đợi"</b> để cả phòng thêm kịch tính!</li>
+            <li><b>Hô KINH (Thắng ván):</b> Người đầu tiên có đủ <b>5 con số trên cùng 1 hàng ngang</b> đã được gọi và bấm nút <b>"🎉 HÔ KINH!"</b> sẽ chiến thắng và ăn trọn điểm vé của tất cả người chơi trong ván!</li>
+          </ul>
+        </div>
+
+        <!-- Tiến Lên Rules -->
+        <div style="background: #f8fafc; padding: 14px; border-radius: 12px; margin-bottom: 14px; border: 1px solid #e2e8f0; border-left: 4px solid #d97706;">
+          <h3 style="color: #b45309; font-size: 1.05rem; margin-bottom: 8px;">🃏 2. LUẬT TIẾN LÊN MIỀN NAM (CHẶT HEO)</h3>
+          <ul style="padding-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 0.88rem;">
+            <li><b>Độ lớn lá bài:</b> 3 &lt; 4 &lt; ... &lt; A &lt; <b>2 (Heo)</b>. Chất: Bích (♠) &lt; Chuồn (♣) &lt; Rô (♦) &lt; <b>Cơ (♥)</b>.</li>
+            <li><b>Chặt Heo &amp; Hàng:</b> 3 Đôi Thông chặt 1 Heo; Tứ Quý chặt 1 Heo, Đôi Heo, 3 Đôi Thông; 4 Đôi Thông chặt tất cả không cần vòng.</li>
+            <li><b>Tới Trắng:</b> Sảnh rồng, 5 đôi thông, 6 đôi, tứ quý 2, đồng màu 13 lá.</li>
+            <li><b>Tính điểm (C = điểm mỗi ván):</b> 2 người (+1C / -1C); 3 người (+3C / -1C / -2C); 4 người (+2C / +1C / -1C / -2C). Cóng 13 lá phạt x2 tới bét + thối heo/hàng.</li>
+          </ul>
+        </div>
+      </div>
+      <button class="btn-gold" id="btnConfirmRules" style="width: 100%; justify-content: center; margin-top: 16px; padding: 10px;">
+        Đã Hiểu Luật Chơi
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: SCOREBOARD / GAME SUMMARY (Shared by Tiến Lên & Lô Tô) -->
+  <div class="modal-overlay" id="scoreboardModal">
+    <div class="modal-box" style="text-align: center; position: relative;">
+      <button class="modal-close" id="btnCloseScoreboard" title="Đóng">&times;</button>
+      <h2 class="modal-title" id="scoreboardTitle">🎉 KẾT QUẢ VÁN ĐẤU</h2>
+      <p id="scoreboardSubtitle" style="color: #b45309; margin-top: 4px; font-weight: 700;"></p>
+
+      <table class="scoreboard-table" id="scoreboardTable">
+        <thead>
+          <tr>
+            <th>Hạng</th>
+            <th>Người chơi</th>
+            <th id="scoreboardColMetric">Chi tiết</th>
+            <th>Ván này</th>
+            <th>Tổng điểm phòng</th>
+          </tr>
+        </thead>
+        <tbody id="scoreboardRows"></tbody>
+      </table>
+
+      <div id="scoreboardPostGameActions" style="display: flex; gap: 12px; margin-top: 20px;">
+        <button class="btn-glass" id="btnScoreboardLeave" style="flex: 1;">
+          Rời phòng
+        </button>
+        <button class="btn-gold" id="btnScoreboardRematch" style="flex: 1; justify-content: center;">
+          Ván mới 🔄
+        </button>
+      </div>
+
+      <div id="scoreboardHistoryActions" style="display: none; margin-top: 20px;">
+        <button class="btn-gold" id="btnScoreboardClose" style="width: 100%; justify-content: center; padding: 12px;">
+          Đóng Lịch Sử
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts -->
+  <script type="module" src="./js/app.js?v=20261222_loto"></script>
+</body>
+
+</html>

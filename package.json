@@ -1,0 +1,13 @@
+{
+  "name": "chat-heo",
+  "version": "1.0.0",
+  "description": "Tiến Lên Miền Nam Realtime Web App with Supabase Realtime & Serverless Support",
+  "main": "dev-server.js",
+  "scripts": {
+    "start": "node dev-server.js",
+    "dev": "node dev-server.js"
+  },
+  "keywords": ["tien-len-mien-nam", "chat-heo", "card-game", "supabase-realtime", "serverless", "multiplayer"],
+  "author": "",
+  "license": "MIT"
+}
