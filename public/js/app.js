@@ -30,7 +30,7 @@ import {
   LotoTracker
 } from './lotoEngine.js?v=20261222_loto';
 import { sound } from './audio.js?v=20261222_loto';
-import { realtime } from './realtime.js?v=20261222_loto';
+import { realtime } from './realtime.js?v=20261222_net';
 import { CONFIG } from './config.js';
 import { renderCardHTML } from './cardsRenderer.js?v=20261217_2000';
 
@@ -890,6 +890,11 @@ function publishHostLobbySummary() {
    ENTERING / JOINING / LEAVING MULTIPLE ROOMS
    ============================================================================ */
 
+/** A server is configured but this device is not connected to it (tabs of one browser still work). */
+function isRoomOffline() {
+  return !!CONFIG.SUPABASE_URL && !realtime.isRoomOnline;
+}
+
 async function enterRoomAsHost(roomConfig) {
   if (!requireAuthenticated()) return;
   resetActiveGameStates();
@@ -938,7 +943,9 @@ async function enterRoomAsHost(roomConfig) {
 
   publishHostLobbySummary();
   addChatMessage('Hệ thống', `👑 Bạn đã tạo phòng ${roomConfig.id}. Bấm "🔗 Mời bạn bè" để gửi link vào bàn!`);
-  showToast(`🎉 Đã tạo phòng ${roomConfig.id}!`);
+  showToast(isRoomOffline()
+    ? '📡 Không kết nối được máy chủ: máy khác chưa thể vào phòng này!'
+    : `🎉 Đã tạo phòng ${roomConfig.id}!`);
 }
 
 async function joinRoomByCodeOrSummary(roomCode, knownSummary = null) {
@@ -966,26 +973,23 @@ async function joinRoomByCodeOrSummary(roomCode, knownSummary = null) {
   };
   realtime.on('TABLE_SYNC_REPLY', onSync);
 
-  realtime.broadcast({
-    type: 'REQUEST_TABLE_SYNC',
-    requesterId: state.user.id,
-    player: {
-      id: state.user.id,
-      name: state.user.name,
-      avatar: state.user.avatar
-    }
-  });
-
-  // Wait up to 1.4s for Host sync response (instant on BroadcastChannel, ~250ms on Supabase)
-  const startWait = Date.now();
-  await new Promise(resolve => {
-    const t = setInterval(() => {
-      if (syncedData || Date.now() - startWait >= 1400) {
-        clearInterval(t);
-        resolve();
+  // Ask the host up to 4 times: on mobile networks one request or its reply can get lost
+  for (let attempt = 0; attempt < 4 && !syncedData; attempt++) {
+    realtime.broadcast({
+      type: 'REQUEST_TABLE_SYNC',
+      requesterId: state.user.id,
+      player: {
+        id: state.user.id,
+        name: state.user.name,
+        avatar: state.user.avatar
       }
-    }, 80);
-  });
+    });
+    const startWait = Date.now();
+    while (!syncedData && Date.now() - startWait < 1400) {
+      await new Promise(r => setTimeout(r, 80));
+    }
+    if (isRoomOffline()) break; // no server: asking again cannot help
+  }
 
   // Remove temporary one-off listener
   const arr = realtime.listeners.get('TABLE_SYNC_REPLY') || [];
@@ -1001,13 +1005,16 @@ async function joinRoomByCodeOrSummary(roomCode, knownSummary = null) {
   }
 
   if (!syncedData || !syncedData.room) {
+    const offline = isRoomOffline();
     await realtime.leaveRoom();
     realtime.removeStoredLocalRoom(cleanCode);
     realtime.lobbyRooms.delete(cleanCode);
     renderLobbyRoomsList(realtime.getActiveRooms());
     window.history.replaceState({}, '', window.location.pathname);
     showScreen('lobbyScreen');
-    showToast(`❌ Không tìm thấy phòng "${cleanCode}" hoặc chủ phòng đã đóng bàn!`);
+    showToast(offline
+      ? '📡 Không kết nối được máy chủ nên chưa vào được phòng. Hãy thử lại sau!'
+      : `❌ Không tìm thấy phòng "${cleanCode}" hoặc chủ phòng đã đóng bàn!`);
     return;
   }
 

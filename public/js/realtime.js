@@ -22,7 +22,8 @@ export class RealtimeManager {
     this.presenceList = [];
     this.lobbyRooms = new Map(); // roomId -> roomSummary
     this.hostedRoomSummary = null;
-    this.isSupabaseConnected = false;
+    this.isSupabaseConnected = false; // SDK loaded; says nothing about the server being reachable
+    this.isRoomOnline = false; // the room channel is really subscribed, so other devices can reach it
   }
 
   async initSupabase(url, anonKey) {
@@ -382,6 +383,7 @@ export class RealtimeManager {
     const cleanRoomId = (roomId || '').trim().toUpperCase();
     this.roomId = cleanRoomId;
     this.player = playerMeta;
+    this.isRoomOnline = false;
 
     // 1. Local BroadcastChannel for instant multi-tab sync per roomId
     if (typeof BroadcastChannel !== 'undefined') {
@@ -436,6 +438,7 @@ export class RealtimeManager {
         await new Promise((resolve) => {
           const timeoutId = setTimeout(() => { settled = true; resolve(); }, 3200);
           this.channel.subscribe(async (status) => {
+            this.isRoomOnline = status === 'SUBSCRIBED';
             if (status === 'SUBSCRIBED') {
               clearTimeout(timeoutId);
               const isReconnect = settled;
