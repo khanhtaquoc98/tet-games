@@ -1,0 +1,263 @@
+import type { RealtimeChannel, SupabaseClient } from '@supabase/supabase-js';
+import type { Message, Room, RoomSummary, User } from './types';
+
+const URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const ROOMS_KEY = 'chat_heo_active_rooms_v2';
+const ROOM_TTL = 2 * 60 * 60 * 1000;
+
+type Handler = (data: Message) => void;
+interface PresenceMeta { id: string; name: string; isHost: boolean; room?: Room }
+
+/**
+ * Lobby discovery and room messages. Two transports carry the same messages: Supabase between
+ * devices, BroadcastChannel between tabs of one browser. `mid` drops the copy that arrives second.
+ */
+class Realtime {
+  onMessage: Handler = () => {};
+  onRooms: (rooms: RoomSummary[]) => void = () => {};
+  onReconnect: () => void = () => {};
+
+  /** The room channel is really subscribed, so other devices can reach it. */
+  isRoomOnline = false;
+  presence: PresenceMeta[] = [];
+
+  private client: Promise<SupabaseClient | null> | null = null;
+  private supabase: SupabaseClient | null = null;
+  private lobby: RealtimeChannel | null = null;
+  private lobbyTabs: BroadcastChannel | null = null;
+  private channel: RealtimeChannel | null = null;
+  private tabs: BroadcastChannel | null = null;
+  private roomId: string | null = null;
+  private me: PresenceMeta | null = null;
+  private user: User | null = null;
+  private rooms = new Map<string, RoomSummary>();
+  private hosted: RoomSummary | null = null;
+  private seen = new Set<string>();
+
+  get isConfigured() {
+    return !!URL && !!KEY;
+  }
+
+  /** A server is configured but this device is not connected to it. */
+  get isRoomOffline() {
+    return this.isConfigured && !this.isRoomOnline;
+  }
+
+  /** The Supabase client is its own chunk, fetched after the first paint. */
+  private connect() {
+    this.client ??= (async () => {
+      if (!URL || !KEY) return null;
+      try {
+        const { createClient } = await import('@supabase/supabase-js');
+        this.supabase = createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+      } catch (err) {
+        console.warn('[realtime] Supabase client unavailable', err);
+      }
+      return this.supabase;
+    })();
+    return this.client;
+  }
+
+  /* ---------------------------------------------------------------- lobby */
+
+  private storedRooms(): Record<string, RoomSummary> {
+    try {
+      const map = JSON.parse(localStorage.getItem(ROOMS_KEY) || '{}');
+      for (const id of Object.keys(map)) {
+        if (!map[id] || Date.now() - (map[id].updatedAt || 0) > ROOM_TTL) delete map[id];
+      }
+      return map;
+    } catch {
+      return {};
+    }
+  }
+
+  private storeRooms(change: (map: Record<string, RoomSummary>) => void) {
+    try {
+      const map = this.storedRooms();
+      change(map);
+      localStorage.setItem(ROOMS_KEY, JSON.stringify(map));
+    } catch {}
+  }
+
+  private emitRooms() {
+    this.onRooms([...this.rooms.values()].sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)));
+  }
+
+  async connectLobby(user: User) {
+    this.user = user;
+    Object.values(this.storedRooms()).forEach(r => this.rooms.set(r.id, r));
+    this.emitRooms();
+    if (!this.lobbyTabs && typeof BroadcastChannel !== 'undefined') {
+      this.lobbyTabs = new BroadcastChannel('chat-heo-global-lobby-v2');
+      this.lobbyTabs.onmessage = ev => this.onLobbyMessage(ev.data);
+    }
+    this.queryRooms();
+
+    const supabase = await this.connect();
+    if (!supabase || this.lobby) return;
+    const lobby = (this.lobby = supabase.channel('lobby:global:v2', {
+      config: { broadcast: { ack: false, self: false }, presence: { key: user.id } }
+    }));
+    lobby
+      .on('presence', { event: 'sync' }, () => {
+        const online = new Set<string>();
+        Object.values(lobby.presenceState<{ hostedRoom?: RoomSummary }>()).flat().forEach(({ hostedRoom }) => {
+          if (!hostedRoom?.id) return;
+          online.add(hostedRoom.id);
+          this.rooms.set(hostedRoom.id, { ...hostedRoom, updatedAt: Date.now() });
+        });
+        this.rooms.forEach((room, id) => {
+          if (room.source === 'presence' && !online.has(id)) this.rooms.delete(id);
+        });
+        this.emitRooms();
+      })
+      .on('broadcast', { event: 'lobby-event' }, ({ payload }) => this.onLobbyMessage(payload as Message))
+      .subscribe(status => {
+        if (status !== 'SUBSCRIBED') return;
+        this.trackLobby();
+        this.queryRooms();
+      });
+  }
+
+  queryRooms() {
+    this.sendLobby({ type: 'LOBBY_QUERY_ROOMS' });
+  }
+
+  private trackLobby() {
+    if (!this.lobby || !this.user) return;
+    const { id, name } = this.user;
+    this.lobby.track({ userId: id, name, hostedRoom: this.hosted }).catch(() => {});
+  }
+
+  private sendLobby(payload: Message) {
+    this.lobbyTabs?.postMessage(payload);
+    // Before the subscription, supabase-js would fall back to an HTTP request per message
+    if (this.lobby?.state === 'joined') {
+      this.lobby.send({ type: 'broadcast', event: 'lobby-event', payload }).catch(() => {});
+    }
+  }
+
+  private onLobbyMessage(data: Message) {
+    if (data?.type === 'LOBBY_ROOM_UPSERT' && data.room?.id) {
+      const room = { ...data.room, updatedAt: Date.now() } as RoomSummary;
+      this.rooms.set(room.id, room);
+      this.storeRooms(map => { map[room.id] = room; });
+      this.emitRooms();
+    } else if (data?.type === 'LOBBY_ROOM_REMOVED' && data.roomId) {
+      this.forgetRoom(data.roomId);
+    } else if (data?.type === 'LOBBY_QUERY_ROOMS' && this.hosted) {
+      this.sendLobby({ type: 'LOBBY_ROOM_UPSERT', room: this.hosted });
+    }
+  }
+
+  publishRoom(summary: RoomSummary) {
+    const room = (this.hosted = { ...summary, source: 'presence', updatedAt: Date.now() });
+    this.rooms.set(room.id, room);
+    this.storeRooms(map => { map[room.id] = room; });
+    this.trackLobby();
+    this.sendLobby({ type: 'LOBBY_ROOM_UPSERT', room });
+    this.emitRooms();
+  }
+
+  unpublishRoom(roomId: string) {
+    this.hosted = null;
+    this.sendLobby({ type: 'LOBBY_ROOM_REMOVED', roomId });
+    this.trackLobby();
+    this.forgetRoom(roomId);
+  }
+
+  forgetRoom(roomId: string) {
+    this.rooms.delete(roomId);
+    this.storeRooms(map => { delete map[roomId]; });
+    this.emitRooms();
+  }
+
+  /* ----------------------------------------------------------------- room */
+
+  async joinRoom(roomId: string, me: PresenceMeta) {
+    this.roomId = roomId;
+    this.me = me;
+    this.isRoomOnline = false;
+    this.presence = [];
+    this.seen.clear();
+    if (typeof BroadcastChannel !== 'undefined') {
+      this.tabs = new BroadcastChannel(`chat-heo-room-${roomId}`);
+      this.tabs.onmessage = ev => this.receive(ev.data);
+    }
+
+    const supabase = await this.connect();
+    if (!supabase) return;
+    const channel = (this.channel = supabase.channel(`room:${roomId}`, {
+      config: { broadcast: { ack: true, self: false }, presence: { key: me.id } }
+    }));
+    channel
+      .on('presence', { event: 'sync' }, () => {
+        this.presence = Object.values(channel.presenceState<PresenceMeta>()).map(entries => entries[0]).filter(Boolean);
+      })
+      .on('broadcast', { event: 'game-event' }, ({ payload }) => this.receive(payload as Message));
+
+    await new Promise<void>(resolve => {
+      let settled = false;
+      const settle = () => { settled = true; clearTimeout(timer); resolve(); };
+      const timer = setTimeout(settle, 3200);
+      channel.subscribe(status => {
+        if (this.channel !== channel) return settle();
+        this.isRoomOnline = status === 'SUBSCRIBED';
+        if (this.isRoomOnline) {
+          if (this.me) channel.track(this.me).catch(() => {});
+          // Back after a dropped connection: messages sent meanwhile were lost
+          if (settled) this.onReconnect();
+        }
+        settle();
+      });
+    });
+  }
+
+  updateMe(user: User) {
+    this.user = user;
+    this.trackLobby();
+    if (!this.me) return;
+    this.me = { ...this.me, name: user.name };
+    this.channel?.track(this.me).catch(() => {});
+    this.send({ type: 'LOCAL_PRESENCE_UPDATE', player: { id: user.id, name: user.name } });
+  }
+
+  send(message: Message) {
+    if (!this.roomId || !this.me) return;
+    const payload = {
+      ...message,
+      roomId: this.roomId,
+      senderId: this.me.id,
+      mid: Math.random().toString(36).slice(2, 12)
+    };
+    this.tabs?.postMessage(payload);
+    if (this.channel?.state === 'joined') {
+      this.channel.send({ type: 'broadcast', event: 'game-event', payload }).catch(() => {});
+    }
+  }
+
+  private receive(payload: Message) {
+    if (!payload?.type || payload.roomId !== this.roomId || payload.senderId === this.me?.id) return;
+    if (this.seen.has(payload.mid)) return;
+    this.seen.add(payload.mid);
+    if (this.seen.size > 400) this.seen.delete(this.seen.values().next().value!);
+    this.onMessage(payload);
+  }
+
+  async leaveRoom() {
+    const { channel, tabs } = this;
+    this.channel = null;
+    this.tabs = null;
+    this.roomId = null;
+    this.me = null;
+    this.isRoomOnline = false;
+    if (!channel && !tabs) return;
+    await new Promise(r => setTimeout(r, 60)); // let the goodbye messages out first
+    tabs?.close();
+    if (channel) await this.supabase?.removeChannel(channel).catch(() => {});
+  }
+}
+
+export const realtime = new Realtime();

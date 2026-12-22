@@ -1,0 +1,83 @@
+.room { min-height: 100dvh; padding-bottom: 110px; }
+.layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 28px; max-width: 1360px; margin: 0 auto; padding: 20px var(--gutter); }
+.main { display: grid; gap: 20px; min-width: 0; }
+.side { display: grid; gap: 18px; }
+.room[data-ticket-only] .layout { grid-template-columns: minmax(0, 1fr); max-width: 1000px; }
+.room[data-ticket-only] .side { order: -1; }
+.room[data-ticket-only] .side:empty { display: none; }
+.note { color: var(--on-shutter-soft); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 8px; }
+.controls > * { flex: 1; }
+.options { display: flex; gap: 24px; }
+.options input { accent-color: var(--mai); }
+
+/* Current number */
+.caller { display: flex; align-items: center; gap: 16px; }
+.caller p { margin-bottom: 8px; color: var(--on-shutter-soft); }
+.current { width: 92px; flex: none; animation: call .3s ease-out; }
+.recent { --cell: clamp(26px, 4.4vw, 40px); }
+@keyframes call { from { transform: translateY(-14px) rotate(-4deg); } }
+
+/* Ticket: the scanned paper, played on directly */
+.tickets { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+.ticket { position: relative; flex: 1 1 300px; max-width: 540px; align-self: flex-start; border-radius: 3px; overflow: hidden; background: var(--paper); }
+.ticket img { display: block; width: 100%; height: auto; }
+.block { position: absolute; display: grid; grid-template: repeat(3, 1fr) / repeat(9, 1fr); }
+.block button { position: relative; min-width: 0; padding: 0; border: 0; background: none; }
+.block button::before { content: ''; position: absolute; inset: 9% 5%; border-radius: 50%; }
+.block [data-look='called']::before { border: 3px dashed var(--red); }
+/* Multiply keeps the printed number readable through the chip */
+.block [data-look='marked']::before { background: var(--mai); mix-blend-mode: multiply; }
+.block [data-look='won']::before { inset: 0; border-radius: 0; background: #ffb000; mix-blend-mode: multiply; }
+.block [data-look='won'] { box-shadow: inset 0 0 0 3px var(--ink); }
+
+.kinh { position: fixed; z-index: 10; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 12px var(--gutter) max(12px, env(safe-area-inset-bottom)); background: var(--shutter-deep); }
+.kinh p { flex: 0 1 460px; font-weight: 600; line-height: 1.35; }
+.kinh[data-hot] { background: var(--mai); color: var(--ink); }
+.kinh button { min-width: 132px; font: 400 1.6rem/1 var(--numeral); }
+.kinh button:disabled { background: transparent; color: inherit; box-shadow: inset 0 0 0 2px; opacity: .55; }
+
+/* Picking */
+.pickHead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; margin-bottom: 14px; }
+.pickHead h2 { font-size: 1.4rem; }
+.pickHead p { color: var(--on-shutter-soft); }
+.picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 16px 12px; }
+.picker li { content-visibility: auto; contain-intrinsic-size: 148px 300px; }
+.picker button { display: grid; gap: 0; width: 100%; padding: 6px; border: 0; border-radius: 4px; background: none; text-align: left; }
+.picker b { margin-top: 8px; line-height: 1.3; }
+.picker small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--on-shutter-soft); }
+.picker button[aria-pressed='true'] { background: var(--mai); color: var(--ink); }
+.picker button[aria-pressed='true'] small { color: inherit; font-weight: 600; }
+.picker img { display: block; width: 100%; height: auto; }
+.picker button:disabled img { opacity: .3; }
+
+/* 1-90 board and players */
+.board { display: grid; grid-template-columns: repeat(10, 1fr); gap: 2px; font: 400 1rem/1 var(--numeral); }
+.board li { display: grid; place-items: center; aspect-ratio: 1; background: var(--shutter-deep); color: #8fbcb9; }
+.board [data-on] { background: var(--paper); color: var(--ink); }
+.board [data-on='last'] { background: var(--mai); }
+
+.players { display: grid; gap: 2px; }
+.players li { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px 10px; background: var(--shutter-deep); }
+.who { flex: 1; min-width: 0; display: grid; line-height: 1.3; }
+.who b, .who small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who small { color: var(--on-shutter-soft); }
+.players [data-waiting] { background: var(--mai); color: var(--ink); }
+.players [data-waiting] small { color: inherit; }
+.players strong { white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-block: 14px; }
+}
+@media (max-width: 560px) {
+  .layout { padding-inline: 10px; }
+  /* A whole ticket fits between the header and the Kinh bar */
+  .ticket { flex: none; width: min(100%, max(290px, (100dvh - 168px) * .6)); }
+  .current { width: 72px; }
+  .picker { grid-template-columns: repeat(3, 1fr); gap: 12px 4px; }
+  .picker button { padding: 4px; }
+  .kinh { gap: 12px; padding-inline: 14px; }
+  .kinh p { flex: 1; font-size: .95rem; }
+  .kinh button { min-width: 108px; }
+}

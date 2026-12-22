@@ -1,0 +1,461 @@
+'use client';
+
+import { sound } from '../engine/audio.js';
+import { LOTO_SHEETS, LotoTracker, createLotoPool, getSheetById } from '../engine/loto.js';
+import { publishRoom } from '../app';
+import { realtime } from '../realtime';
+import { addChat, commit, state, toast } from '../store';
+import type { GameModule, LotoPlayer, MatchResult } from '../types';
+
+const tracker = new LotoTracker();
+type Row = { sheetId: string; rowIndex: number; numbers: number[] };
+type Timer = ReturnType<typeof setTimeout> | null;
+
+/** Loto part of the state. Read it in components that already call `useApp()`. */
+export const table = {
+  players: [] as LotoPlayer[],
+  drawn: [] as number[],
+  marked: new Set<number>(),
+  autoMark: false,
+  voice: true,
+  paused: false,
+  tv: false, // this device is the room's shared screen and holds no ticket
+  alert: null as { id: number; text: string } | null // the TV's big banner
+};
+
+let pool: number[] = []; // host only
+let matchId: string | null = null; // tells a missed match apart from a missed ball
+let syncRequestedAt = 0;
+let drawTimer: Timer = null;
+let startTimer: Timer = null;
+let botTimer: Timer = null;
+let alertTimer: Timer = null;
+
+function stopTimers() {
+  [drawTimer, startTimer, botTimer].forEach(t => t && clearTimeout(t));
+  drawTimer = startTimer = botTimer = null;
+}
+
+export const isDrawn = (n: number): boolean => tracker.drawn.has(n);
+export const myPlayer = () => table.players.find(p => p.id === state.user?.id) ?? null;
+
+/** With a TV in the room, a phone is only its owner's ticket, marked automatically and silent. */
+export const isTicketOnly = () => !!state.room?.tvId && !table.tv;
+
+const isMarked = (row: Row) => row.numbers.every(n => table.marked.has(n));
+const winningRows = (sheetIds: string[]) => tracker.winningRows(sheetIds) as Row[];
+
+/** My completed rows: `ready` can shout, `unmarked` still needs taps. */
+export function myWins() {
+  const rows = state.status === 'waiting' ? [] : winningRows(myPlayer()?.sheetIds ?? []);
+  return { ready: rows.filter(isMarked), unmarked: rows.filter(r => !isMarked(r)) };
+}
+
+function setDrawn(numbers: number[]) {
+  table.drawn = [...numbers];
+  tracker.reset();
+  numbers.forEach(n => tracker.draw(n));
+  refreshWaiting();
+}
+
+/** "Cân": one number away from Kinh. Everyone derives it from the drawn numbers, so all screens agree. */
+function refreshWaiting() {
+  return table.players.filter(p => {
+    const before = p.waitingNumbers ?? [];
+    p.waitingNumbers = tracker.waitingNumbers(p.sheetIds) as number[];
+    return p.waitingNumbers.some(n => !before.includes(n));
+  });
+}
+
+function announce(text: string, spoken = text) {
+  if (!table.tv) return;
+  table.alert = { id: Date.now(), text };
+  if (alertTimer) clearTimeout(alertTimer);
+  alertTimer = setTimeout(() => { table.alert = null; commit(); }, 3800);
+  if (table.voice) sound.speak(spoken);
+}
+
+const freeSheet = () => {
+  const taken = new Set(table.players.flatMap(p => p.sheetIds));
+  return LOTO_SHEETS.find(s => !taken.has(s.id));
+};
+
+function addMe() {
+  const { id, name } = state.user!;
+  const me: LotoPlayer = {
+    id, name,
+    isHost: state.isHost,
+    isBot: false,
+    roomScore: 0,
+    sheetIds: [(freeSheet() ?? LOTO_SHEETS[0]).id],
+    waitingNumbers: []
+  };
+  table.players.push(me);
+  realtime.send({ type: 'LOTO_PLAYER_JOINED', player: me });
+}
+
+const sendRoster = () => realtime.send({ type: 'LOTO_ROSTER_SYNC', players: table.players });
+
+function becomeTv() {
+  table.tv = true;
+  state.room!.tvId = state.user!.id;
+  table.players = table.players.filter(p => p.id !== state.user!.id);
+  realtime.send({ type: 'LOTO_TV_MODE', playerId: state.user!.id, on: true });
+  setUrl();
+}
+
+/** Reloading a TV brings it back as the TV. */
+function setUrl() {
+  if (window.location.pathname.startsWith('/room/')) {
+    window.history.replaceState(null, '', `/room/${state.room!.id}${table.tv ? '?tv=1' : ''}`);
+  }
+}
+
+/* ------------------------------------------------------------------ actions */
+
+export function toggleTv() {
+  if (state.status === 'playing') return toast('Đang quay số. Hết ván rồi hãy bật hoặc tắt TV.');
+  if (table.tv) {
+    table.tv = false;
+    state.room!.tvId = null;
+    realtime.send({ type: 'LOTO_TV_MODE', playerId: state.user!.id, on: false });
+    addMe();
+    setUrl();
+  } else if (state.room!.tvId) {
+    return toast('Phòng này đã có một màn hình TV');
+  } else {
+    becomeTv();
+  }
+  publishRoom();
+  commit();
+}
+
+export function pickSheet(sheetId: string) {
+  const me = myPlayer();
+  if (!me || state.status === 'playing') return;
+  const owner = table.players.find(p => p !== me && p.sheetIds.includes(sheetId));
+  if (owner) return toast(`${owner.name} đã chọn tờ này`);
+  let ids = [...me.sheetIds];
+  if (ids.includes(sheetId)) {
+    if (ids.length === 1) return toast('Cần giữ ít nhất 1 tờ vé');
+    ids = ids.filter(id => id !== sheetId);
+  } else {
+    if (ids.length >= (state.room!.maxSheets || 2)) ids.shift(); // swap out the oldest
+    ids.push(sheetId);
+  }
+  sound.playClick();
+  me.sheetIds = ids;
+  realtime.send({ type: 'LOTO_SELECT_SHEETS', playerId: me.id, sheetIds: ids });
+  commit();
+}
+
+export function addBot() {
+  if (!state.isHost || state.status === 'playing') return;
+  if (table.players.length >= state.room!.maxPlayers) return toast('Phòng đã đủ người');
+  const sheet = freeSheet();
+  if (!sheet) return toast('Cả 16 tờ vé đã có người chọn');
+  const names = ['Cô Ba Sài Gòn', 'Chú Tư Lô Tô', 'Bé Đào', 'Anh Bảy Tài Lộc', 'Thím Năm'];
+  const i = table.players.length;
+  table.players.push({
+    id: `loto_bot_${Date.now()}_${i}`,
+    name: names[i % names.length],
+    isHost: false,
+    isBot: true,
+    roomScore: 0,
+    sheetIds: [sheet.id],
+    waitingNumbers: []
+  });
+  sound.playClick();
+  sendRoster();
+  publishRoom();
+  commit();
+}
+
+export function startMatch() {
+  if (!state.isHost || state.status === 'playing') return;
+  if (table.players.length < 2) return toast('Cần ít nhất 2 người chơi để bắt đầu');
+  stopTimers();
+  sound.playFanfare();
+  state.status = 'playing';
+  state.dialog = null;
+  pool = createLotoPool();
+  table.marked = new Set();
+  table.paused = false;
+  setDrawn([]);
+  matchId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  realtime.send({ type: 'LOTO_GAME_STARTED', matchId, players: table.players });
+  publishRoom();
+  addChat('Phòng', 'Ván mới bắt đầu.');
+  startTimer = setTimeout(() => { drawNext(); scheduleDraws(); }, 1100);
+  commit();
+}
+
+function scheduleDraws() {
+  if (drawTimer) clearInterval(drawTimer);
+  drawTimer = null;
+  const seconds = state.room?.drawInterval ?? 4;
+  if (!state.isHost || state.status !== 'playing' || seconds <= 0 || table.paused) return;
+  drawTimer = setInterval(drawNext, seconds * 1000);
+}
+
+export function togglePause() {
+  table.paused = !table.paused;
+  scheduleDraws();
+  commit();
+}
+
+export function drawNext() {
+  if (!state.isHost || state.status !== 'playing') return;
+  const number = pool.shift();
+  if (number === undefined) {
+    stopTimers();
+    return toast('Đã gọi hết 90 số');
+  }
+  applyBall(number);
+  // `seq` lets clients notice a missed ball and ask for the full state only then
+  realtime.send({ type: 'LOTO_BALL_DRAWN', matchId, seq: table.drawn.length, number });
+  checkBots();
+  commit();
+}
+
+function applyBall(number: number) {
+  if (!tracker.draw(number)) return;
+  table.drawn = [...table.drawn, number];
+  if (table.autoMark || isTicketOnly()) table.marked.add(number);
+  // With a TV in the room only the TV calls out, not every phone at once
+  if (!isTicketOnly()) sound.playLotoBall(number as never, table.voice);
+  const newlyWaiting = refreshWaiting();
+  if (newlyWaiting.length) {
+    const names = newlyWaiting.map(p => p.name).join(', ');
+    addChat('Phòng', `${names} đang cân.`);
+    announce(`${names} đang cân!`, `${names} đang cân`);
+  }
+}
+
+function checkBots() {
+  if (botTimer) return;
+  for (const bot of table.players.filter(p => p.isBot)) {
+    const win = winningRows(bot.sheetIds)[0];
+    if (!win) continue;
+    // People get 1.6s to shout first when both complete a row on the same number
+    botTimer = setTimeout(() => {
+      botTimer = null;
+      settle(bot.id, win);
+      commit();
+    }, 1600);
+    return;
+  }
+}
+
+export function tapNumber(number: number) {
+  if (state.status !== 'playing') return;
+  if (!isDrawn(number)) {
+    sound.playPass();
+    return toast(`Số ${number} chưa được gọi`);
+  }
+  if (isTicketOnly()) return; // already marked
+  sound.dealCard();
+  if (!table.marked.delete(number)) table.marked.add(number);
+  commit();
+}
+
+export function setAutoMark(on: boolean) {
+  table.autoMark = on;
+  if (on) table.drawn.forEach(n => table.marked.add(n));
+  commit();
+}
+
+export function setVoice(on: boolean) {
+  table.voice = on;
+  commit();
+}
+
+export function shoutKinh() {
+  const me = myPlayer();
+  const row = myWins().ready[0];
+  if (!me || !row || state.status !== 'playing') return;
+  if (state.isHost) {
+    settle(me.id, row);
+  } else {
+    sound.playFanfare();
+    realtime.send({ type: 'LOTO_CLAIM_KINH', playerId: me.id, sheetId: row.sheetId, rowIndex: row.rowIndex });
+  }
+  commit();
+}
+
+/** Host only. */
+function settle(winnerId: string, row: Row) {
+  const winner = table.players.find(p => p.id === winnerId);
+  if (!state.isHost || state.status !== 'playing' || !winner) return;
+  stopTimers();
+  state.status = 'finished';
+  let pot = 0;
+  const results: MatchResult[] = table.players.filter(p => p !== winner).map(p => {
+    const loss = p.sheetIds.length * state.room!.bet;
+    p.roomScore -= loss;
+    pot += loss;
+    return {
+      name: p.name,
+      rankName: 'Thua',
+      metricText: `${p.sheetIds.length} tờ vé`,
+      deltaCoins: -loss,
+      totalRoomScore: p.roomScore,
+      details: []
+    };
+  });
+  winner.roomScore += pot;
+  results.unshift({
+    name: winner.name,
+    rankName: 'Kinh',
+    metricText: row.numbers.join(', '),
+    deltaCoins: pot,
+    totalRoomScore: winner.roomScore,
+    details: [`Tờ ${getSheetById(row.sheetId).colorLabel}`]
+  });
+  realtime.send({ type: 'LOTO_MATCH_FINISHED', winnerName: winner.name, results, players: table.players });
+  publishRoom();
+  finish(winner.name, results);
+}
+
+function finish(winnerName: string, results: MatchResult[]) {
+  state.status = 'finished';
+  sound.playFanfare();
+  announce(`${winnerName} kinh rồi!`, `${winnerName} kinh rồi`);
+  addChat('Phòng', `${winnerName} kinh, được ${results[0]?.deltaCoins ?? 0} điểm.`);
+  Object.assign(state, { results, resultsAreHistory: false });
+  const show = () => { state.dialog = { name: 'results' }; };
+  if (!table.tv) return show();
+  // On the TV the winner's name fills the screen first
+  startTimer = setTimeout(() => { show(); commit(); }, 3800);
+}
+
+/** Clear the table and go back to choosing tickets. */
+export function backToPicking() {
+  if (state.status === 'playing') return;
+  state.status = 'waiting';
+  table.marked = new Set();
+  setDrawn([]);
+  publishRoom();
+  commit();
+}
+
+function requestResync() {
+  if (state.isHost || Date.now() - syncRequestedAt < 1500) return;
+  syncRequestedAt = Date.now();
+  realtime.send({ type: 'REQUEST_TABLE_SYNC', requesterId: state.user!.id });
+}
+
+/* ------------------------------------------------------------------- module */
+
+export const loto: GameModule = {
+  reset() {
+    stopTimers();
+    pool = [];
+    matchId = null;
+    syncRequestedAt = 0;
+    Object.assign(table, { players: [], marked: new Set(), paused: false, tv: false, alert: null });
+    setDrawn([]);
+  },
+  initHost() {
+    table.tv = state.room!.tvId === state.user!.id;
+    if (!table.tv) addMe();
+  },
+  enterSynced(data, { tv }) {
+    // Catching up inside the same match keeps the numbers the player already marked
+    if (!data.lotoMatchId || data.lotoMatchId !== matchId) table.marked = new Set();
+    matchId = data.lotoMatchId ?? null;
+    table.players = data.lotoPlayers ?? [];
+    setDrawn(data.lotoDrawnNumbers ?? []);
+    if (tv || table.tv) becomeTv();
+    else if (!myPlayer()) addMe();
+    if (table.autoMark || isTicketOnly()) table.drawn.forEach(n => table.marked.add(n));
+    refreshWaiting();
+  },
+  syncPayload: () => ({ lotoPlayers: table.players, lotoDrawnNumbers: table.drawn, lotoMatchId: matchId }),
+  players: () => table.players,
+  playerLeft(id) {
+    table.players = table.players.filter(p => p.id !== id);
+    if (state.room?.tvId === id) state.room.tvId = null; // phones get the full screen back
+  },
+  hostChanged() {
+    if (!state.isHost || state.status !== 'playing') return;
+    // The remaining balls lived on the previous host: carry on with the undrawn numbers
+    pool = createLotoPool().filter((n: number) => !isDrawn(n));
+    scheduleDraws();
+  },
+  reconnected: requestResync,
+  handlers: {
+    TABLE_SYNC_REPLY(data) {
+      if (state.isHost || !syncRequestedAt || data.targetId !== state.user?.id) return;
+      syncRequestedAt = 0;
+      Object.assign(state.room!, data.room);
+      state.status = data.gameStatus;
+      loto.enterSynced(data, { tv: false });
+    },
+    LOTO_PLAYER_JOINED({ player }) {
+      if (table.players.some(p => p.id === player.id)) return;
+      if (state.isHost) {
+        // Two people arriving together may both have grabbed the first free ticket
+        const taken = table.players.some(p => p.sheetIds.includes(player.sheetIds[0]));
+        const free = freeSheet();
+        if (taken && free) player.sheetIds = [free.id];
+      }
+      table.players.push(player);
+      addChat('Phòng', `${player.name} đã vào phòng.`);
+      if (state.isHost) {
+        sendRoster();
+        publishRoom();
+      }
+      refreshWaiting();
+    },
+    LOTO_TV_MODE(data) {
+      if (data.on) {
+        state.room!.tvId = data.playerId;
+        table.players = table.players.filter(p => p.id !== data.playerId);
+        table.drawn.forEach(n => table.marked.add(n));
+      } else if (state.room!.tvId === data.playerId) {
+        state.room!.tvId = null;
+      }
+      publishRoom();
+    },
+    LOTO_ROSTER_SYNC(data) {
+      table.players = data.players;
+      refreshWaiting();
+    },
+    LOTO_SELECT_SHEETS(data) {
+      const player = table.players.find(p => p.id === data.playerId);
+      if (player) player.sheetIds = data.sheetIds;
+    },
+    LOTO_GAME_STARTED(data) {
+      if (state.isHost) return;
+      sound.playFanfare();
+      state.status = 'playing';
+      state.dialog = null;
+      matchId = data.matchId;
+      table.players = data.players;
+      table.marked = new Set();
+      setDrawn([]);
+      addChat('Phòng', 'Ván mới bắt đầu.');
+    },
+    LOTO_BALL_DRAWN(data) {
+      if (state.isHost) return;
+      if (data.matchId !== matchId) return requestResync(); // missed the start of this match
+      if (state.status !== 'playing' || data.seq <= table.drawn.length) return; // late or duplicate
+      if (data.seq > table.drawn.length + 1) return requestResync(); // missed at least one ball
+      applyBall(data.number);
+    },
+    LOTO_CLAIM_KINH(data) {
+      if (!state.isHost) return;
+      // Checked against the host's own draws and the ticket the host knows this player holds
+      const player = table.players.find(p => p.id === data.playerId);
+      const row = player && winningRows(player.sheetIds)
+        .find(r => r.sheetId === data.sheetId && r.rowIndex === data.rowIndex);
+      if (row) settle(data.playerId, row);
+    },
+    LOTO_MATCH_FINISHED(data) {
+      if (state.isHost) return;
+      table.players = data.players;
+      finish(data.winnerName, data.results);
+    }
+  }
+};

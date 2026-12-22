@@ -1,0 +1,108 @@
+/* Paper lô tô tickets on the green-blue of old Saigon shutters.
+   The ticket cell (tall Anton numeral on paper) is the one loud element; everything else stays quiet. */
+:root {
+  --shutter: #0e6a6b;
+  --shutter-deep: #0a5052;
+  --shutter-line: #2f8485;
+  --paper: #eef0ea;
+  --paper-edge: #cfd4ca;
+  --ink: #1d1a17;
+  --ink-soft: #57534c;
+  --red: #c92a22;
+  --mai: #ffc73a;
+  --on-shutter: #f3f7f2;
+  --on-shutter-soft: #c0dcd8;
+  --up: #17693a;
+  --body: var(--font-body), system-ui, sans-serif;
+  --numeral: var(--font-numeral), 'Arial Narrow', sans-serif;
+  --gutter: clamp(16px, 4vw, 40px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body, h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+html { background: var(--shutter); color-scheme: light; -webkit-text-size-adjust: 100%; }
+body { min-height: 100dvh; font: 400 1rem/1.5 var(--body); color: var(--on-shutter); -webkit-tap-highlight-color: transparent; }
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+button:disabled { cursor: not-allowed; }
+h1, h2, h3 { font-weight: 700; line-height: 1.25; text-wrap: balance; }
+:focus-visible { outline: 3px solid var(--mai); outline-offset: 2px; }
+.paper :focus-visible, .sheet :focus-visible { outline-color: var(--shutter); }
+
+/* Buttons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 44px; padding: 8px 18px; border: 0; border-radius: 6px;
+  background: var(--shutter-deep); color: var(--on-shutter); font-weight: 600; text-decoration: none; white-space: nowrap;
+}
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: .5; }
+.btn-main { background: var(--mai); color: var(--ink); }
+.btn-red { background: var(--red); color: #fff; }
+.btn-line { background: transparent; box-shadow: inset 0 0 0 1.5px currentColor; }
+.btn-big { min-height: 54px; font-size: 1.1rem; font-weight: 700; }
+.btn-wide { width: 100%; }
+.sheet .btn:not(.btn-main, .btn-red, .btn-line) { background: #dde1d8; color: var(--ink); }
+
+/* The ticket cell */
+.cell {
+  container-type: inline-size; position: relative; display: grid; place-items: center; overflow: hidden;
+  aspect-ratio: 5 / 8; padding: 0; border: 0; background: var(--paper); color: var(--ink);
+}
+.cell > span { font: 400 92cqw/1 var(--numeral); transform: scaleY(1.28); letter-spacing: -.01em; }
+.cells { display: inline-grid; grid-auto-flow: column; gap: 2px; padding: 2px; background: var(--ink); }
+.cells .cell { width: var(--cell, 26px); }
+.cells .gap { width: calc(var(--cell, 26px) * .45); background: var(--red); }
+
+/* Forms */
+.field { display: grid; gap: 6px; }
+.field > span, .legend { font-weight: 600; font-size: .94rem; }
+.input {
+  width: 100%; min-height: 48px; padding: 10px 14px; border: 1.5px solid #8f978b; border-radius: 6px;
+  background: #fff; color: var(--ink); font-size: 1rem;
+}
+.check { display: flex; gap: 12px; align-items: flex-start; min-height: 32px; cursor: pointer; }
+.check input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--shutter); }
+.check small { display: block; color: var(--ink-soft); font-size: .86rem; }
+.error { color: var(--red); font-weight: 600; }
+
+/* Dialog: a bottom sheet on phones, centred from tablets up */
+.sheet {
+  width: 100%; max-width: 540px; max-height: 92dvh; margin: auto auto 0; padding: 0; border: 0;
+  border-radius: 14px 14px 0 0; background: var(--paper); color: var(--ink); overscroll-behavior: contain;
+}
+.sheet::backdrop { background: rgb(6 40 41 / .72); }
+.sheet[open] { animation: sheet-in .22s ease-out; }
+@keyframes sheet-in { from { transform: translateY(24px); opacity: 0; } }
+.sheet-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 12px 10px 20px; background: var(--paper); }
+.sheet-head h2 { font-size: 1.3rem; }
+.sheet-body { display: grid; gap: 18px; padding: 6px 20px max(20px, env(safe-area-inset-bottom)); }
+.icon-btn { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 6px; background: none; }
+@media (min-width: 640px) { .sheet { margin: auto; border-radius: 10px; } }
+
+.score { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.paper .score.plus, .sheet .score.plus { color: var(--up); }
+.paper .score.minus, .sheet .score.minus { color: var(--red); }
+
+/* Room header, shared by both games */
+.bar { display: flex; align-items: center; gap: 8px; padding: 8px var(--gutter); background: var(--shutter-deep); }
+.bar-title { flex: 1; min-width: 0; display: grid; text-align: left; border: 0; background: none; padding: 4px; }
+.bar-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bar-title small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--on-shutter-soft); font-size: .84rem; }
+.bar .btn { padding-inline: 12px; }
+.menu { position: relative; }
+.menu > div { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; display: grid; min-width: 220px; padding: 6px; border-radius: 8px; background: var(--paper); color: var(--ink); box-shadow: 0 8px 28px rgb(6 40 41 / .5); }
+.menu > div button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 4px; background: none; text-align: left; }
+.menu > div button:hover { background: #dde1d8; }
+.dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--mai); }
+
+.toast { position: fixed; z-index: 100; left: 50%; top: calc(env(safe-area-inset-top) + 68px); translate: -50% 0; width: max-content; max-width: min(92vw, 460px); padding: 12px 18px; border-radius: 6px; background: var(--ink); color: #fff; font-weight: 500; text-align: center; border: 0; margin: 0; right: auto; bottom: auto; }
+.center { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 18px; padding: var(--gutter); text-align: center; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.row > .btn { flex: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}

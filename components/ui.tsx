@@ -1,0 +1,111 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { closeDialog, openDialog, state, useApp, type DialogName } from '@/lib/store';
+
+export function Sheet({ title, children }: { title: string; children: React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (el && !el.open) el.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="sheet"
+      aria-label={title}
+      onCancel={e => { e.preventDefault(); closeDialog(); }}
+      onClick={e => { if (e.target === ref.current) closeDialog(); }}
+    >
+      <div className="sheet-head">
+        <h2>{title}</h2>
+        <button type="button" className="icon-btn" aria-label="Đóng" onClick={closeDialog}>
+          <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden><path d="M4 4l12 12M16 4L4 16" stroke="currentColor" strokeWidth="2.4" /></svg>
+        </button>
+      </div>
+      <div className="sheet-body">{children}</div>
+    </dialog>
+  );
+}
+
+/** A room code set like numbers on a lô tô ticket. */
+export function CodeCells({ code, size = 26 }: { code: string; size?: number }) {
+  return (
+    <span className="cells" style={{ '--cell': `${size}px` } as React.CSSProperties} role="img" aria-label={`Mã phòng ${code}`}>
+      {[...code].map((char, i) => char === '-'
+        ? <span key={i} className="gap" />
+        : <span key={i} className="cell"><span>{char}</span></span>)}
+    </span>
+  );
+}
+
+export function Score({ value, delta = false }: { value: number; delta?: boolean }) {
+  const text = `${value > 0 ? '+' : ''}${value.toLocaleString('vi-VN')}`;
+  return <span className={`score ${value > 0 ? 'plus' : value < 0 ? 'minus' : ''}`}>{text}{delta ? '' : ' điểm'}</span>;
+}
+
+export function NameField({ name }: { name?: string }) {
+  return (
+    <label className="field">
+      <span>Tên của bạn</span>
+      <input className="input" name="username" defaultValue={name} minLength={2} maxLength={18} required autoComplete="nickname" placeholder="Ví dụ: Bé Na" />
+    </label>
+  );
+}
+
+type Item = { label: string; run: () => void } | false | null | undefined;
+
+export function RoomBar({ detail, onLeave, items, children }: {
+  detail: string; onLeave: () => void; items: Item[]; children?: React.ReactNode;
+}) {
+  const { room, unread } = useApp();
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [open]);
+  const dialogItem = (label: string, name: DialogName): Item => ({ label, run: () => openDialog(name) });
+  const all = [
+    ...items,
+    state.isHost && dialogItem('Chỉnh điểm', 'scores'),
+    state.results && { label: 'Kết quả ván trước', run: () => { state.resultsAreHistory = true; openDialog('results'); } },
+    dialogItem('Đổi tên', 'profile'),
+    dialogItem('Luật chơi', 'rules'),
+    { label: 'Rời phòng', run: onLeave }
+  ].filter(Boolean) as Exclude<Item, false | null | undefined>[];
+
+  return (
+    <header className="bar">
+      <button type="button" className="bar-title" onClick={() => openDialog('invite')}>
+        <b>{room!.name}</b>
+        <small>{room!.id}, {detail}</small>
+      </button>
+      {children}
+      <button type="button" className="btn btn-main" onClick={() => openDialog('invite')}>Mời</button>
+      <button type="button" className="btn" style={{ position: 'relative' }} onClick={() => openDialog('chat')}>
+        Chat{unread > 0 && <i className="dot"><span className="sr">{unread} tin mới</span></i>}
+      </button>
+      <div className="menu" ref={ref}>
+        <button type="button" className="icon-btn" aria-label="Mở menu phòng" aria-expanded={open} onClick={() => setOpen(!open)}>
+          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden><path d="M3 5.5h16M3 11h16M3 16.5h16" stroke="currentColor" strokeWidth="2.4" /></svg>
+        </button>
+        {open && (
+          <div>
+            {all.map(item => (
+              <button key={item.label} type="button" onClick={() => { setOpen(false); item.run(); }}>{item.label}</button>
+            ))}
+          </div>
+        )}
+      </div>
+    </header>
+  );
+}

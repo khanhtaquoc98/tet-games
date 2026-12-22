@@ -1,0 +1,37 @@
+/* Sized from the viewport: read from across a living room */
+.tv { height: 100dvh; min-height: 480px; display: grid; grid-template: minmax(0, 1fr) auto auto / minmax(0, 5fr) minmax(0, 6fr); gap: 2.4vh 3vw; padding: 3vh 3vw 1.6vh; overflow: hidden; }
+.stage { display: flex; align-items: center; justify-content: center; gap: 1.6vw; min-height: 0; container-type: size; }
+.big { height: 100%; aspect-ratio: 5 / 8; max-width: 32vw; animation: call .35s ease-out; }
+@keyframes call { from { transform: translateY(-4vh) rotate(-3deg); } }
+.recent { flex: none; }
+.recent ol { grid-auto-flow: row; --cell: min(5.4vw, 7.2vh); }
+.invite { display: grid; justify-items: center; gap: 14px; }
+.invite svg { width: min(100cqw, 100cqh - 92px) !important; }
+.info { display: grid; align-items: center; min-height: 0; }
+.info h1 { font-size: clamp(2rem, 4.6vw, 5rem); line-height: 1.12; }
+.info p { margin-top: 2vh; max-width: 34ch; font-size: clamp(1.1rem, 1.8vw, 2rem); color: var(--on-shutter-soft); }
+.info ol { height: 100%; font-size: min(2.7vw, 4.6vh); }
+.info ol li { aspect-ratio: auto; }
+
+.players { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 4px; font-size: clamp(1rem, 1.4vw, 1.6rem); }
+.players li { display: flex; align-items: baseline; justify-content: space-between; gap: .6em; padding: .55em .7em; background: var(--shutter-deep); line-height: 1.25; }
+.players b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.players [data-waiting] { background: var(--mai); color: var(--ink); }
+
+.foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.foot > span { flex: 1; min-width: 160px; color: var(--on-shutter-soft); font-weight: 600; }
+
+.alert { position: fixed; z-index: 30; inset: 0; display: grid; place-items: center; padding: 4vw; background: var(--red); color: #fff; animation: alert .25s ease-out; }
+.alert p { font: 400 clamp(3rem, 11vw, 13rem)/1.2 var(--numeral); text-align: center; text-wrap: balance; }
+@keyframes alert { from { clip-path: inset(50% 0); } to { clip-path: inset(0); } }
+
+@media (max-width: 760px), (orientation: portrait) {
+  .tv { height: auto; min-height: 100dvh; grid-template: auto / minmax(0, 1fr); overflow: visible; }
+  .stage { container-type: normal; }
+  .invite svg { width: min(72vw, 44vh) !important; }
+  .players, .foot { grid-column: auto; }
+  .big { height: 46vh; max-width: 60vw; }
+  .info { text-align: center; justify-items: center; }
+  .info ol { width: 100%; height: auto; font-size: 5vw; }
+  .info ol li { aspect-ratio: 1; }
+}

@@ -1,0 +1,58 @@
+.home { max-width: 1080px; margin: 0 auto; padding: 14px var(--gutter) 64px; }
+.top { display: flex; justify-content: space-between; gap: 12px; margin-bottom: clamp(20px, 4vw, 44px); }
+.me { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; padding: 0; border: 0; background: none; font-weight: 600; }
+.me u { font-weight: 400; color: var(--on-shutter-soft); text-underline-offset: 3px; white-space: nowrap; }
+.home h1 { font-size: clamp(1.8rem, 5vw, 2.9rem); margin-bottom: clamp(16px, 2.4vw, 26px); }
+
+.games { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(14px, 3vw, 36px); }
+.game { display: grid; justify-items: start; align-content: start; gap: 2px; padding: 0; border: 0; background: none; text-align: left; color: var(--on-shutter-soft); }
+.game b { margin-top: 12px; color: var(--on-shutter); font-size: clamp(1.08rem, 2.6vw, 1.5rem); line-height: 1.25; }
+.game:hover b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
+.ticket, .fan { width: 100%; aspect-ratio: 5 / 4; }
+.ticket { display: grid; grid-template: repeat(3, 1fr) / repeat(6, 1fr); gap: 2px; padding: 2px; background: var(--ink); }
+.ticket :global(.cell) { aspect-ratio: auto; }
+.ticket i { background: var(--red); }
+.fan { display: flex; justify-content: center; align-items: center; background: var(--shutter-deep); overflow: hidden; }
+.fan img { width: 27%; height: auto; margin: 0 -5.5%; transform-origin: 50% 130%; border-radius: 5px; transition: transform .25s; }
+.fan img:nth-child(1) { transform: rotate(-15deg); }
+.fan img:nth-child(2) { transform: rotate(-5deg); }
+.fan img:nth-child(3) { transform: rotate(5deg); }
+.fan img:nth-child(4) { transform: rotate(15deg); }
+.game:hover .fan img:nth-child(3) { transform: rotate(5deg) translateY(-9%); }
+
+.join { display: grid; grid-template-columns: auto minmax(0, 260px) auto; justify-content: start; align-items: center; gap: 12px 16px; margin-top: clamp(24px, 4vw, 44px); padding: 16px 0; border-block: 1.5px solid var(--shutter-line); }
+.join label { font-weight: 600; }
+
+.rooms { margin-top: 28px; }
+.roomsHead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 20px; margin-bottom: 14px; }
+.roomsHead h2 { font-size: 1.35rem; }
+.roomsHead button { min-height: 44px; padding: 4px 12px; border: 0; background: none; color: var(--on-shutter-soft); font-weight: 600; }
+.roomsHead button[aria-pressed='true'] { color: var(--on-shutter); box-shadow: inset 0 -3px var(--mai); }
+.rooms ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr)); gap: 10px; }
+.empty { max-width: 56ch; color: var(--on-shutter-soft); }
+.empty button { padding: 0; border: 0; background: none; color: var(--on-shutter); font-weight: 600; text-decoration: underline; }
+.room { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 0 14px 0 0; border: 0; border-radius: 4px; background: var(--paper); color: var(--ink); text-align: left; overflow: hidden; }
+.room i { align-self: stretch; display: grid; place-items: center; min-height: 72px; color: #fff; font: 400 1.6rem/1 var(--numeral); }
+.red { background: var(--red); }
+.black { background: var(--ink); }
+.room b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.room small { color: var(--ink-soft); font-size: .86rem; line-height: 1.35; display: block; }
+.count { text-align: right; }
+
+.gate { min-height: 100dvh; max-width: 960px; margin: 0 auto; padding: var(--gutter); display: grid; grid-template-columns: 1fr 400px; align-items: center; gap: clamp(24px, 6vw, 72px); }
+.strip { display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; padding: 2px; max-width: 420px; margin-bottom: 24px; background: var(--ink); }
+.strip i { background: var(--red); }
+.gate h1 { font-size: clamp(2rem, 6vw, 3.4rem); line-height: 1.15; }
+.gateCode { margin-top: 18px; }
+.gate h1 + p:not(.gateCode) { margin-top: 14px; max-width: 40ch; color: var(--on-shutter-soft); }
+.gateForm { display: grid; gap: 20px; padding: 24px; border-radius: 6px; background: var(--paper); color: var(--ink); }
+
+@media (max-width: 760px) {
+  .gate { grid-template-columns: minmax(0, 1fr); align-content: center; }
+}
+@media (max-width: 560px) {
+  .join { grid-template-columns: minmax(0, 1fr) auto; justify-content: stretch; }
+  .strip { max-width: 270px; margin-bottom: 16px; }
+  .join label { grid-column: 1 / -1; }
+  .game > span:last-child { font-size: .86rem; line-height: 1.4; }
+}

@@ -1,0 +1,58 @@
+.room { height: 100dvh; min-height: 520px; display: flex; flex-direction: column; overflow: hidden; }
+.table { position: relative; flex: 1; min-height: 0; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr); gap: 12px; width: 100%; max-width: 1180px; margin: 0 auto; padding: 16px var(--gutter); }
+.middle { grid-area: 2 / 2; align-self: center; height: 100%; max-height: 420px; display: grid; place-content: center; justify-items: center; gap: 10px; min-height: 120px; padding: 10px; border-radius: 50%; background: var(--shutter-deep); text-align: center; }
+.dealing { font: 400 1.6rem/1.3 var(--numeral); }
+.start { display: grid; gap: 10px; }
+
+.seat { position: relative; display: flex; align-items: center; gap: 10px; place-self: center; min-height: 60px; max-width: 100%; padding: 6px 14px; border: 0; border-radius: 6px; background: var(--shutter-deep); text-align: left; }
+.seat:disabled { cursor: default; color: inherit; }
+.seat[data-place='top'] { grid-area: 1 / 2; }
+.seat[data-place='left'] { grid-area: 2 / 1; }
+.seat[data-place='right'] { grid-area: 2 / 3; }
+.seat[data-place='bottom'] { grid-area: 3 / 2; }
+.seat[data-turn] { background: var(--mai); color: var(--ink); }
+.seat[data-passed] { opacity: .6; }
+.empty { justify-content: center; padding-inline: 18px; background: none; box-shadow: inset 0 0 0 2px var(--shutter-line); color: var(--on-shutter-soft); }
+.seatText { min-width: 0; display: grid; line-height: 1.3; }
+.seatText b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.seatText small { font-size: .84rem; }
+.clock { min-width: 1.4em; font: 400 1.7rem/1 var(--numeral); text-align: center; }
+.clock[data-low] { color: var(--red); }
+.bubble { position: absolute; z-index: 5; left: 50%; top: -14px; translate: -50% -50%; padding: 5px 12px; border-radius: 4px; background: var(--paper); color: var(--ink); font-weight: 600; white-space: nowrap; }
+.seat[data-place='top'] .bubble { top: auto; bottom: -34px; }
+.bubble[data-loud] { background: var(--red); color: #fff; font: 400 1.4rem/1.3 var(--numeral); }
+
+.pile p { margin-bottom: 10px; font-weight: 600; }
+.pile > div { display: flex; justify-content: center; }
+.pile span { width: clamp(46px, 7vw, 84px); margin: 0 -10px; animation: play .2s ease-out; }
+.pile[data-old] > div { opacity: .35; }
+.pile img, .hand img { display: block; width: 100%; height: auto; border-radius: 5px; background: #fff; }
+@keyframes play { from { transform: translateY(40px); } }
+
+.mine { padding: 0 var(--gutter) max(12px, env(safe-area-inset-bottom)); }
+/* Cards overlap just enough for the whole hand to fit the width */
+.hand { --w: clamp(52px, 8.4vw, 96px); display: flex; justify-content: center; padding-top: 22px; max-width: 1000px; margin: 0 auto; }
+.hand li { width: calc((100% - var(--w)) / max(var(--n) - 1, 1)); max-width: calc(var(--w) * .8); min-width: 0; }
+.hand li:last-child { width: var(--w); max-width: var(--w); flex: none; }
+.hand button { display: block; width: var(--w); padding: 0; border: 0; border-radius: 5px; background: none; transition: transform .12s; box-shadow: -2px 0 5px rgb(6 40 41 / .35); }
+.hand button[aria-pressed='true'] { transform: translateY(-18px); box-shadow: 0 0 0 3px var(--mai); }
+.hint { min-height: 1.5em; margin: 10px 0; text-align: center; font-weight: 600; }
+.actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 640px; margin: 0 auto; }
+.actions button { padding-inline: 6px; }
+
+@media (max-width: 640px) {
+  .table { grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 12px 10px; }
+  .seat[data-place='top'] { grid-area: 1 / 1 / 2 / 3; }
+  .seat[data-place='left'] { grid-area: 2 / 1; justify-self: start; }
+  .seat[data-place='right'] { grid-area: 2 / 2; justify-self: end; }
+  .middle { grid-area: 3 / 1 / 4 / 3; min-height: 0; border-radius: 28px; }
+  .seat[data-place='bottom'] { grid-area: 4 / 1 / 5 / 3; }
+  .seat { min-height: 52px; gap: 8px; padding-right: 10px; }
+  .mine { padding-inline: 10px; }
+  .actions { gap: 6px; font-size: .92rem; }
+  /* Two rows of full cards: easier to tap than thirteen thin slivers */
+  .hand { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px 3px; padding-top: 12px; }
+  .hand li, .hand li:last-child { width: auto; max-width: none; }
+  .hand button { width: 100%; }
+  .hand button[aria-pressed='true'] { transform: translateY(-8px); }
+}

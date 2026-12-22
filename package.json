@@ -1,13 +1,26 @@
 {
   "name": "chat-heo",
-  "version": "1.0.0",
-  "description": "Tiến Lên Miền Nam Realtime Web App with Supabase Realtime & Serverless Support",
-  "main": "dev-server.js",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Tiến Lên Miền Nam và Lô Tô chơi chung nhiều máy, realtime",
   "scripts": {
-    "start": "node dev-server.js",
-    "dev": "node dev-server.js"
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "typecheck": "tsc --noEmit"
   },
-  "keywords": ["tien-len-mien-nam", "chat-heo", "card-game", "supabase-realtime", "serverless", "multiplayer"],
-  "author": "",
-  "license": "MIT"
+  "license": "MIT",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.121.0",
+    "next": "^16.5.3",
+    "qrcode-generator": "^2.0.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^5.9.3"
+  }
 }
