@@ -26,7 +26,6 @@
 .block { position: absolute; display: grid; grid-template: repeat(3, 1fr) / repeat(9, 1fr); }
 .block button { position: relative; min-width: 0; padding: 0; border: 0; background: none; }
 .block button::before { content: ''; position: absolute; inset: 9% 5%; border-radius: 50%; }
-.block [data-look='called']::before { border: 3px dashed var(--red); }
 /* Multiply keeps the printed number readable through the chip */
 .block [data-look='marked']::before { background: var(--mai); mix-blend-mode: multiply; }
 .block [data-look='won']::before { inset: 0; border-radius: 0; background: #ffb000; mix-blend-mode: multiply; }

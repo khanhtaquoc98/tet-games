@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect } from 'react';
 import { inviteUrl } from '@/lib/app';
-import { drawNext, setVoice, startMatch, table, togglePause, toggleTv } from '@/lib/games/loto';
+import { callNext, setVoice, startMatch, table, togglePause, toggleTv } from '@/lib/games/loto';
 import { openDialog, state, useApp } from '@/lib/store';
 import { CodeCells, Score, Trouble } from '../ui';
 import { HostControls } from './LotoRoom';
@@ -48,7 +48,7 @@ function useSpaceKey() {
       e.preventDefault();
       if (state.status !== 'playing') startMatch();
       else if (state.room!.drawInterval > 0) togglePause();
-      else drawNext();
+      else callNext();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
@@ -100,7 +100,7 @@ export default function TvScreen({ onLeave }: { onLeave: () => void }) {
       <footer className={css.foot}>
         <span>{playing ? `${room!.id}, ${table.paused ? 'đang tạm dừng ở' : 'đã gọi'} ${table.drawn.length} trên 90 số` : room!.name}</span>
         <HostControls />
-        <button type="button" className="btn" onClick={() => setVoice(!table.voice)}>{table.voice ? 'Tắt đọc số' : 'Bật đọc số'}</button>
+        <button type="button" className="btn" onClick={() => setVoice(!table.voice)}>{table.voice ? 'Tắt giọng hô' : 'Bật giọng hô'}</button>
         <button type="button" className="btn" onClick={toggleFullscreen}>Toàn màn hình</button>
         {!playing && isHost && <button type="button" className="btn" onClick={() => openDialog('settings')}>Cài đặt</button>}
         {!playing && <button type="button" className="btn" onClick={toggleTv}>Tắt chế độ TV</button>}

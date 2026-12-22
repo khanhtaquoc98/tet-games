@@ -20,13 +20,12 @@ const TicketCell = memo(function TicketCell({ number, look }: { number: number; 
 });
 
 export function Ticket({ sheetId }: { sheetId: string }) {
-  const { status } = useApp();
+  useApp();
   const sheet = getSheetById(sheetId);
-  const won = new Set(myWins().ready.filter(r => r.sheetId === sheetId).map(r => r.rowIndex));
+  const won = new Set(myWins().filter(r => r.sheetId === sheetId).map(r => r.rowIndex));
   const lookOf = (n: number, row: number): Look => {
-    if (!n) return '';
-    if (table.marked.has(n)) return won.has(row) ? 'won' : 'marked';
-    return status === 'playing' && isDrawn(n) ? 'called' : '';
+    if (!n || !table.marked.has(n)) return '';
+    return won.has(row) ? 'won' : 'marked';
   };
   return (
     <section className={css.ticket} aria-label={`Tờ ${sheet.colorLabel}`}>

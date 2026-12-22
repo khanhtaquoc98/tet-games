@@ -5,7 +5,7 @@ import { Sheet } from '../ui';
 
 const LOTO = [
   ['Chọn vé', 'Có 16 tờ, 8 màu, mỗi màu 2 tờ. Mỗi người giữ 1 hoặc 2 tờ, không ai trùng ai.'],
-  ['Dò số', 'Số nào được gọi thì bấm vào số đó trên vé, hoặc bật Tự dò.'],
+  ['Dò số', 'Số nào được gọi thì bấm vào số đó trên vé, hoặc bật Máy dò giúp.'],
   ['Cân', 'Một hàng ngang đã ra 4 trên 5 số thì bạn đang cân. Cả phòng đều thấy tên người đang cân.'],
   ['Kinh', 'Đủ 5 số trên một hàng thì bấm Kinh! Ai bấm trước thắng.'],
   ['Điểm', 'Mỗi người thua trả điểm theo số tờ vé đang giữ, người kinh nhận hết.']

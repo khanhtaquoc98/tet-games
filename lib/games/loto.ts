@@ -1,6 +1,7 @@
 'use client';
 
 import { sound } from '../engine/audio.js';
+import { chantFor } from '../engine/chant';
 import { LOTO_SHEETS, LotoTracker, createLotoPool, getSheetById } from '../engine/loto.js';
 import { publishRoom } from '../app';
 import { realtime } from '../realtime';
@@ -39,16 +40,35 @@ function stopTimers() {
 export const isDrawn = (n: number): boolean => tracker.drawn.has(n);
 export const myPlayer = () => table.players.find(p => p.id === state.user?.id) ?? null;
 
-/** With a TV in the room, a phone is only its owner's ticket, marked automatically and silent. */
+/** With a TV in the room, a phone is only its owner's ticket, and silent. */
 export const isTicketOnly = () => !!state.room?.tvId && !table.tv;
 
 const isMarked = (row: Row) => row.numbers.every(n => table.marked.has(n));
 const winningRows = (sheetIds: string[]) => tracker.winningRows(sheetIds) as Row[];
 
-/** My completed rows: `ready` can shout, `unmarked` still needs taps. */
-export function myWins() {
-  const rows = state.status === 'waiting' ? [] : winningRows(myPlayer()?.sheetIds ?? []);
-  return { ready: rows.filter(isMarked), unmarked: rows.filter(r => !isMarked(r)) };
+/** My rows that are complete and marked, so I can shout. */
+export const myWins = () =>
+  state.status === 'waiting' ? [] : winningRows(myPlayer()?.sheetIds ?? []).filter(isMarked);
+
+/** Numbers that complete a row, judged only by my own marks: a missed number is mine to find. */
+export function myWaiting(): number[] {
+  const missing = (myPlayer()?.sheetIds ?? []).flatMap(id => getSheetById(id).grid.map((row: number[]) =>
+    row.filter(n => n && !table.marked.has(n))));
+  return [...new Set(missing.filter(row => row.length === 1).map(row => row[0]))].sort((a, b) => a - b);
+}
+
+// A phone may drop the page mid-match; the marks made by hand come back with it
+const MARKS_KEY = 'loto_marks_v1';
+function saveMarks() {
+  try { localStorage.setItem(MARKS_KEY, JSON.stringify({ matchId, numbers: [...table.marked] })); } catch {}
+}
+function savedMarks(): number[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(MARKS_KEY) || 'null');
+    return matchId && saved?.matchId === matchId ? saved.numbers.filter(isDrawn) : [];
+  } catch {
+    return [];
+  }
 }
 
 function setDrawn(numbers: number[]) {
@@ -181,6 +201,9 @@ export function startMatch() {
   table.marked = new Set();
   table.paused = false;
   setDrawn([]);
+  if (table.voice && !isTicketOnly() && sound.vietnameseVoice() === false) {
+    toast('Máy này không có giọng đọc tiếng Việt nên chỉ có tiếng chuông');
+  }
   matchId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
   realtime.send({ type: 'LOTO_GAME_STARTED', matchId, players: table.players });
   publishRoom();
@@ -192,7 +215,7 @@ export function startMatch() {
 function scheduleDraws() {
   if (drawTimer) clearInterval(drawTimer);
   drawTimer = null;
-  const seconds = state.room?.drawInterval ?? 4;
+  const seconds = state.room?.drawInterval ?? 10;
   if (!state.isHost || state.status !== 'playing' || seconds <= 0 || table.paused) return;
   drawTimer = setInterval(drawNext, seconds * 1000);
 }
@@ -210,6 +233,12 @@ export function stopMatch() {
   realtime.send({ type: 'LOTO_MATCH_STOPPED' });
   state.status = 'finished';
   backToPicking();
+}
+
+/** Calling by hand restarts the countdown, so two numbers never come right after each other. */
+export function callNext() {
+  drawNext();
+  scheduleDraws();
 }
 
 export const isPoolEmpty = () => table.drawn.length >= 90;
@@ -231,9 +260,9 @@ export function drawNext() {
 function applyBall(number: number) {
   if (!tracker.draw(number)) return;
   table.drawn = [...table.drawn, number];
-  if (table.autoMark || isTicketOnly()) table.marked.add(number);
+  if (table.autoMark) table.marked.add(number);
   // With a TV in the room only the TV calls out, not every phone at once
-  if (!isTicketOnly()) sound.playLotoBall(number as never, table.voice);
+  if (!isTicketOnly()) sound.playLotoBall((table.voice ? chantFor(number, state.room?.drawInterval ?? 10) : []) as never[]);
   const newlyWaiting = refreshWaiting();
   if (newlyWaiting.length) {
     const names = newlyWaiting.map(p => p.name).join(', ');
@@ -263,26 +292,29 @@ export function tapNumber(number: number) {
     sound.playPass();
     return toast(`Số ${number} chưa được gọi`);
   }
-  if (isTicketOnly()) return; // already marked
+  if (table.autoMark) return; // already marked
   sound.dealCard();
   if (!table.marked.delete(number)) table.marked.add(number);
+  saveMarks();
   commit();
 }
 
 export function setAutoMark(on: boolean) {
   table.autoMark = on;
   if (on) table.drawn.forEach(n => table.marked.add(n));
+  saveMarks();
   commit();
 }
 
 export function setVoice(on: boolean) {
   table.voice = on;
+  if (!on) sound.hush();
   commit();
 }
 
 export function shoutKinh() {
   const me = myPlayer();
-  const row = myWins().ready[0];
+  const row = myWins()[0];
   if (!me || !row || state.status !== 'playing') return;
   if (state.isHost) {
     settle(me.id, row);
@@ -329,6 +361,7 @@ function settle(winnerId: string, row: Row) {
 
 function finish(winnerName: string, results: MatchResult[]) {
   state.status = 'finished';
+  sound.hush();
   sound.playFanfare();
   announce(`${winnerName} kinh rồi!`, `${winnerName} kinh rồi`);
   addChat('Phòng', `${winnerName} kinh, được ${results[0]?.deltaCoins ?? 0} điểm.`);
@@ -342,6 +375,7 @@ function finish(winnerName: string, results: MatchResult[]) {
 /** Clear the table and go back to choosing tickets. */
 export function backToPicking() {
   if (state.status === 'playing') return;
+  sound.hush();
   state.status = 'waiting';
   table.marked = new Set();
   setDrawn([]);
@@ -360,6 +394,7 @@ function requestResync() {
 export const loto: GameModule = {
   reset() {
     stopTimers();
+    sound.hush();
     pool = [];
     matchId = null;
     syncRequestedAt = 0;
@@ -372,13 +407,14 @@ export const loto: GameModule = {
   },
   enterSynced(data, { tv }) {
     // Catching up inside the same match keeps the numbers the player already marked
-    if (!data.lotoMatchId || data.lotoMatchId !== matchId) table.marked = new Set();
+    const isSameMatch = !!data.lotoMatchId && data.lotoMatchId === matchId;
     matchId = data.lotoMatchId ?? null;
     table.players = data.lotoPlayers ?? [];
     setDrawn(data.lotoDrawnNumbers ?? []);
+    if (!isSameMatch) table.marked = new Set(savedMarks());
     if (tv || table.tv) becomeTv();
     else if (!myPlayer()) addMe();
-    if (table.autoMark || isTicketOnly()) table.drawn.forEach(n => table.marked.add(n));
+    if (table.autoMark) table.drawn.forEach(n => table.marked.add(n));
     refreshWaiting();
   },
   syncPayload: () => ({ lotoPlayers: table.players, lotoDrawnNumbers: table.drawn, lotoMatchId: matchId }),
@@ -431,7 +467,6 @@ export const loto: GameModule = {
       if (data.on) {
         state.room!.tvId = data.playerId;
         table.players = table.players.filter(p => p.id !== data.playerId);
-        table.drawn.forEach(n => table.marked.add(n));
       } else if (state.room!.tvId === data.playerId) {
         state.room!.tvId = null;
       }

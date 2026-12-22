@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { LOTO_SHEETS, getSheetById } from '@/lib/engine/loto.js';
 import {
-  addBot, backToPicking, drawNext, isPoolEmpty, isTicketOnly, myPlayer, myWins, pickSheet, setAutoMark, setVoice,
+  addBot, backToPicking, callNext, isPoolEmpty, isTicketOnly, myPlayer, myWaiting, myWins, pickSheet, setAutoMark, setVoice,
   shoutKinh, startMatch, stopMatch, table, togglePause, toggleTv
 } from '@/lib/games/loto';
 import { openDialog, useApp } from '@/lib/store';
@@ -24,7 +24,7 @@ export function HostControls() {
         {auto && !over && (
           <button type="button" className="btn btn-main" onClick={togglePause}>{table.paused ? 'Gọi tiếp' : 'Tạm dừng'}</button>
         )}
-        {!over && <button type="button" className={`btn ${auto ? '' : 'btn-main'}`} onClick={drawNext}>Gọi số kế tiếp</button>}
+        {!over && <button type="button" className={`btn ${auto ? '' : 'btn-main'}`} onClick={callNext}>Gọi số kế tiếp</button>}
         {(!auto || table.paused || over) && <button type="button" className="btn" onClick={stopMatch}>Dừng ván</button>}
       </div>
     );
@@ -58,19 +58,21 @@ export default function LotoRoom({ onLeave }: { onLeave: () => void }) {
       <div className={css.layout}>
         <div className={css.main}>
           {ticketOnly
-            ? !playing && <p className={css.note}>{picking ? 'Chọn vé rồi nhìn lên TV. Vé tự dò khi có số mới.' : 'Hết ván. Vé của bạn vẫn còn bên dưới.'}</p>
+            ? !playing && <p className={css.note}>{picking ? 'Chọn vé rồi nhìn lên TV. Số nào được gọi thì bấm vào số đó trên vé.' : 'Hết ván. Vé của bạn vẫn còn bên dưới.'}</p>
             : <Caller />}
+          {ticketOnly && !playing && <MarkOption />}
           {status === 'finished' && <button type="button" className="btn btn-main" onClick={backToPicking}>Chọn vé ván mới</button>}
           {!picking && <div className={css.tickets}>{me?.sheetIds.map(id => <Ticket key={id} sheetId={id} />)}</div>}
           {picking && <Picker />}
         </div>
         <aside className={css.side}>
           <HostControls />
+          {ticketOnly && playing && <MarkOption />}
           {!ticketOnly && (
             <>
               <div className={css.options}>
-                <label className="check"><input type="checkbox" checked={table.autoMark} onChange={e => setAutoMark(e.target.checked)} /><span>Tự dò</span></label>
-                <label className="check"><input type="checkbox" checked={table.voice} onChange={e => setVoice(e.target.checked)} /><span>Đọc số</span></label>
+                <MarkOption />
+                <label className="check"><input type="checkbox" checked={table.voice} onChange={e => setVoice(e.target.checked)} /><span>Hô số</span></label>
               </div>
               <Players />
               {!picking && <Board />}
@@ -80,6 +82,14 @@ export default function LotoRoom({ onLeave }: { onLeave: () => void }) {
       </div>
       {playing && me && <KinhBar />}
     </main>
+  );
+}
+
+/** Off by default: finding the numbers yourself is the game. */
+function MarkOption() {
+  useApp();
+  return (
+    <label className="check"><input type="checkbox" checked={table.autoMark} onChange={e => setAutoMark(e.target.checked)} /><span>Máy dò giúp</span></label>
   );
 }
 
@@ -100,14 +110,13 @@ function Caller() {
 
 function KinhBar() {
   useApp();
-  const { ready, unmarked } = myWins();
-  const waiting = myPlayer()!.waitingNumbers;
+  const ready = myWins();
+  const waiting = myWaiting();
   let text = 'Chờ đủ 5 số trên một hàng ngang';
   if (ready.length) text = 'Đủ 5 số trên một hàng! Bấm Kinh ngay';
-  else if (unmarked.length) text = `Đủ hàng rồi! Đánh dấu ${unmarked[0].numbers.filter(n => !table.marked.has(n)).join(', ')} để kinh`;
   else if (waiting.length) text = `Bạn đang cân, chờ số ${waiting.join(', ')}`;
   return (
-    <div className={css.kinh} data-hot={(waiting.length > 0 || unmarked.length > 0 || ready.length > 0) || undefined}>
+    <div className={css.kinh} data-hot={(waiting.length > 0 || ready.length > 0) || undefined}>
       <p role="status">{text}</p>
       <button type="button" className="btn btn-red btn-big" disabled={!ready.length} onClick={shoutKinh}>Kinh!</button>
     </div>

@@ -50,7 +50,7 @@ export default function RoomForm() {
             maxPlayers: num('maxPlayers', editing?.maxPlayers ?? 4),
             turnTime: num('turnTime', 20),
             mode: 'nhat_nhi_ba_bet',
-            drawInterval: num('drawInterval', 4),
+            drawInterval: num('drawInterval', 10),
             maxSheets: num('maxSheets', 2),
             allowBots: form.has('allowBots'),
             isPrivate: form.has('isPrivate')
@@ -76,7 +76,7 @@ export default function RoomForm() {
           )}
           {isLoto ? (
             <>
-              <Select label="Gọi số" name="drawInterval" value={editing?.drawInterval ?? 4} options={[[3, 'Mỗi 3 giây'], [4, 'Mỗi 4 giây'], [6, 'Mỗi 6 giây'], [0, 'Chủ phòng tự bấm']]} />
+              <Select label="Gọi số" name="drawInterval" value={editing?.drawInterval ?? 10} options={[[3, 'Mỗi 3 giây'], [4, 'Mỗi 4 giây'], [6, 'Mỗi 6 giây'], [10, 'Mỗi 10 giây'], [15, 'Mỗi 15 giây'], [0, 'Chủ phòng tự bấm']]} />
               <Select label="Vé mỗi người" name="maxSheets" value={editing?.maxSheets ?? 2} options={[[1, '1 tờ'], [2, 'Tối đa 2 tờ']]} />
             </>
           ) : (
