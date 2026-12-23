@@ -3,21 +3,11 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { createRoom, saveRoomConfig } from '@/lib/app';
-import { GAMES } from '@/lib/catalog';
+import { GAMES, stakePer } from '@/lib/catalog';
 import { closeDialog, useApp } from '@/lib/store';
 import type { GameType, RoomConfig } from '@/lib/types';
+import { Select } from '../Select';
 import { Sheet } from '../ui';
-
-function Select({ label, name, value, options }: { label: string; name: string; value: number | string; options: [number | string, string][] }) {
-  return (
-    <label className="field">
-      <span>{label}</span>
-      <select className="input" name={name} defaultValue={value}>
-        {options.map(([v, text]) => <option key={v} value={v}>{text}</option>)}
-      </select>
-    </label>
-  );
-}
 
 function Check({ name, checked, label, hint }: { name: string; checked: boolean; label: string; hint?: string }) {
   return (
@@ -36,6 +26,7 @@ export default function RoomForm() {
   const game = editing?.gameType ?? (dialog?.arg as GameType) ?? 'tienlen';
   const isLoto = game === 'loto';
   const info = GAMES[game];
+  const [mode, setMode] = useState(editing?.mode ?? info.modes?.options[0][0] ?? 'nhat_nhi_ba_bet');
   const title = editing ? 'Cài đặt phòng' : `Mở bàn ${info.name.toLowerCase()}`;
 
   return (
@@ -51,7 +42,7 @@ export default function RoomForm() {
             bet: num('bet', 1),
             maxPlayers: num('maxPlayers', editing?.maxPlayers ?? info.defaultSeats),
             turnTime: num('turnTime', 20),
-            mode: String(form.get('mode') ?? 'nhat_nhi_ba_bet'),
+            mode,
             drawInterval: num('drawInterval', 10),
             maxSheets: num('maxSheets', 2),
             horses: num('horses', 2),
@@ -71,8 +62,9 @@ export default function RoomForm() {
           <span>Tên phòng</span>
           <input className="input" name="name" maxLength={32} defaultValue={editing?.name ?? `Bàn của ${user?.name}`} />
         </label>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-          <Select label={isLoto ? 'Điểm mỗi tờ vé' : `Điểm mỗi ${info.per}`} name="bet" value={editing?.bet ?? 1} options={[1, 2, 5, 10].map(n => [n, `${n} điểm`])} />
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', alignItems: 'start', gap: 14 }}>
+          {info.modes && <Select wide label={info.modes.label} name="mode" value={mode} options={info.modes.options} onChange={v => setMode(String(v))} />}
+          <Select label={isLoto ? 'Điểm mỗi tờ vé' : `Điểm mỗi ${stakePer(game, mode)}`} name="bet" value={editing?.bet ?? 1} options={[1, 2, 5, 10].map(n => [n, `${n} điểm`])} />
           {/* Seats cannot be renumbered once people sit at a card table */}
           {(!editing || isLoto) && info.seats.length > 1 && (
             <Select label="Số người tối đa" name="maxPlayers" value={editing?.maxPlayers ?? info.defaultSeats} options={info.seats.map(n => [n, `${n} người`])} />
@@ -85,7 +77,6 @@ export default function RoomForm() {
           ) : info.turn && (
             <Select label={info.turn.label} name="turnTime" value={editing?.turnTime ?? info.turn.default} options={info.turn.seconds.map(n => [n, n ? `${n} giây` : 'Không giới hạn'])} />
           )}
-          {info.modes && <Select label={info.modes.label} name="mode" value={editing?.mode ?? info.modes.options[0][0]} options={info.modes.options} />}
           {game === 'cangua' && (
             <Select label="Ngựa mỗi người" name="horses" value={editing?.horses ?? 2} options={[[2, '2 ngựa, ván nhanh'], [4, '4 ngựa, ván dài']]} />
           )}

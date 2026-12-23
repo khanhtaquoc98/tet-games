@@ -2,9 +2,10 @@
 
 import { memo } from 'react';
 import {
-  addBot, isMyTurn, isWatching, mySeat, pass, play, seatCount, seatOrder, selection, setReady, startBlocker,
+  addBot, PLACES, isMyTurn, isWatching, mySeat, pass, play, seatCount, seatOrder, selection, setReady, startBlocker,
   startMatch, suggest, table, takeSeat, toggleCard, toggleSort
 } from '@/lib/games/tienlen';
+import { stakePer } from '@/lib/catalog';
 import { openDialog, useApp } from '@/lib/store';
 import { Clock } from '../Clock';
 import { RoomBar, Score } from '../ui';
@@ -23,26 +24,29 @@ const HandCard = memo(function HandCard({ id, imageId, name, selected }: { id: s
   );
 });
 
-function SeatView({ index, place }: { index: number; place: string }) {
+function SeatView({ index, place: side }: { index: number; place: string }) {
   const { status, isHost } = useApp();
   const seat = table.seats[index];
   const bubble = table.bubbles[index];
   const playing = status === 'playing';
   if (!seat) {
-    if (place === 'bottom' && !isWatching()) return null;
+    if (side === 'bottom' && !isWatching()) return null;
     return (
-      <button type="button" className={`${css.seat} ${css.empty}`} data-place={place} disabled={playing} onClick={() => (isWatching() ? takeSeat(index) : openDialog('seat', index))}>
+      <button type="button" className={`${css.seat} ${css.empty}`} data-place={side} disabled={playing} onClick={() => (isWatching() ? takeSeat(index) : openDialog('seat', index))}>
         {isWatching() ? 'Ngồi vào đây' : 'Ghế trống'}
       </button>
     );
   }
   const turn = playing && table.turn === index;
-  const passed = playing && table.passed.has(index);
+  const place = playing ? table.done.indexOf(index) : -1;
+  const frozen = playing && table.frozen.has(index);
+  const out = place >= 0 ? `Về ${PLACES[place]}` : frozen ? 'Cóng' : '';
+  const passed = playing && (!!out || table.passed.has(index));
   const mine = index === table.mySeat;
-  const note = playing ? (passed ? 'Bỏ lượt' : mine ? '' : `${seat.cardCount} lá`) : seat.isHost ? 'Chủ phòng' : seat.isReady ? 'Sẵn sàng' : 'Chưa sẵn sàng';
+  const note = out || (playing ? (passed ? 'Bỏ lượt' : mine ? '' : `${seat.cardCount} lá`) : seat.isHost ? 'Chủ phòng' : seat.isReady ? 'Sẵn sàng' : 'Chưa sẵn sàng');
   return (
     <button
-      type="button" className={css.seat} data-place={place} data-turn={turn || undefined} data-passed={passed || undefined}
+      type="button" className={css.seat} data-place={side} data-turn={turn || undefined} data-passed={passed || undefined}
       disabled={!isHost || mine} onClick={() => openDialog('person', seat.id)}
       aria-label={`${seat.name}, ${seat.roomScore} điểm${note ? `, ${note}` : ''}${turn ? ', đang tới lượt' : ''}`}
     >
@@ -93,10 +97,12 @@ export default function CardTable({ onLeave }: { onLeave: () => void }) {
   const { room, isHost, status } = useApp();
   const playing = status === 'playing';
   const choice = selection();
+  const myPlace = table.done.indexOf(table.mySeat);
+  const waiting = myPlace >= 0 ? `Bạn về ${PLACES[myPlace]}, chờ hết ván` : table.frozen.has(table.mySeat) ? 'Bạn bị cóng, chờ hết ván' : '';
   return (
     <main className={css.room}>
       <RoomBar
-        detail={`${room!.bet} điểm mỗi ván`}
+        detail={`${room!.mode === 'dem_la' ? 'Đếm lá' : 'Nhất nhì ba bét'}, ${room!.bet} điểm mỗi ${stakePer('tienlen', room!.mode)}`}
         onLeave={onLeave}
         items={[isHost && !playing && { label: 'Cài đặt phòng', run: () => openDialog('settings') }]}
       />
@@ -109,7 +115,7 @@ export default function CardTable({ onLeave }: { onLeave: () => void }) {
           <ul className={css.hand} style={{ '--n': table.hand.length } as React.CSSProperties}>
             {table.hand.map(c => <HandCard key={c.id} id={c.id} imageId={c.imageId} name={c.name} selected={table.selected.has(c.id)} />)}
           </ul>
-          <p className={css.hint} role="status">{choice.reason || (table.hand.length ? `Tới lượt ${table.seats[table.turn]?.name ?? ''}` : '')}</p>
+          <p className={css.hint} role="status">{choice.reason || waiting || (table.hand.length ? `Tới lượt ${table.seats[table.turn]?.name ?? ''}` : '')}</p>
           <div className={css.actions}>
             <button type="button" className="btn" onClick={toggleSort}>{table.sortBySuit ? 'Xếp theo số' : 'Xếp theo chất'}</button>
             <button type="button" className="btn" onClick={suggest} disabled={!isMyTurn()}>Gợi ý</button>

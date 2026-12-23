@@ -2,9 +2,10 @@
 
 import { sound } from '../engine/audio.js';
 import {
-  Card as EngineCard, botDecidePlay, calculateThuiPenalty, canBeat, checkInstantWin, createDeck,
+  Card as EngineCard, botDecidePlay, canBeat, checkInstantWin, createDeck,
   findSuggestedPlay, getChopAmount, identifyCombination, shuffleDeck, sortCards
 } from '../engine/tienlen.js';
+import { COUNT_CARDS, penaltyStake, score } from '../engine/tienlen-score';
 import { publishRoom } from '../app';
 import { realtime } from '../realtime';
 import { addChat, commit, state, toast } from '../store';
@@ -22,6 +23,7 @@ const plain = (cards: Card[]) => cards.map(({ rank, suit }) => ({ rank, suit }))
 const identify = (cards: Card[]) => identifyCombination(cards as never) as Combo;
 const beats = (combo: Combo, trick: Trick | null) =>
   canBeat(combo, trick) as { canBeat: boolean; isChop: boolean; reason: string };
+export const PLACES = ['nhất', 'nhì', 'ba', 'bét'];
 const isThreeOfSpades = (c: Card) => c.rank === 3 && c.suit === 0;
 
 /** Card-game part of the state. Read it in components that already call `useApp()`. */
@@ -33,6 +35,8 @@ export const table = {
   trick: null as Trick | null,
   pile: null as Trick | null, // last cards on the table; stays visible when a new round starts
   passed: new Set<number>(),
+  done: [] as number[], // seats out of cards, first to last
+  frozen: new Set<number>(), // had not played a card when the first one finished
   hand: [] as Card[],
   selected: new Set<string>(),
   sortBySuit: false,
@@ -171,6 +175,8 @@ function clearTable() {
   table.trick = null;
   table.pile = null;
   table.passed = new Set();
+  table.done = [];
+  table.frozen = new Set();
   table.selected = new Set();
   table.hand = [];
   table.bubbles = {};
@@ -288,7 +294,7 @@ function applyPlay(seat: number, cards: Card[]) {
   const player = table.seats[seat];
   sound.playCard();
   if (table.trick && beats(combo, table.trick).isChop) {
-    const amount = getChopAmount(table.trick, state.room?.bet ?? 1);
+    const amount = getChopAmount(table.trick, penaltyStake(state.room?.mode ?? '', state.room?.bet ?? 1));
     const victim = table.seats[table.trick.playerIndex];
     if (player && victim) {
       player.roomScore += amount;
@@ -304,14 +310,25 @@ function applyPlay(seat: number, cards: Card[]) {
   if (player) player.cardCount = Math.max(0, player.cardCount - cards.length);
 
   if (player?.cardCount === 0) {
-    if (turnTimer) clearTimeout(turnTimer);
-    table.turnEndsAt = 0;
     sound.playWin();
-    bubble(seat, 'Về nhất!', true);
-    if (state.isHost) later(900, () => settle(seat));
-    return;
+    if (!table.done.length) table.seats.forEach((s, i) => { if (s?.cardCount === 13) table.frozen.add(i); });
+    table.done.push(seat);
+    bubble(seat, `Về ${PLACES[table.done.length - 1]}!`, true);
+    if (isOver()) return endSoon();
   }
   advance();
+}
+
+const canPlay = (i: number) => (table.seats[i]?.cardCount ?? 0) > 0 && !table.frozen.has(i);
+
+/** The first empty hand ends a count-the-cards match; otherwise play goes on until one player still holds cards. */
+const isOver = () =>
+  (table.done.length > 0 && state.room?.mode === COUNT_CARDS) || table.seats.filter((_, i) => canPlay(i)).length <= 1;
+
+function endSoon() {
+  if (turnTimer) clearTimeout(turnTimer);
+  table.turnEndsAt = 0;
+  if (state.isHost) later(900, () => settle());
 }
 
 function applyPass(seat: number) {
@@ -322,65 +339,44 @@ function applyPass(seat: number) {
 }
 
 function advance() {
-  const inPlay = (i: number) => !!table.seats[i] && !table.passed.has(i) && table.seats[i]!.cardCount > 0;
-  const active = table.seats.map((_, i) => i).filter(inPlay);
-  if (active.length <= 1) {
-    // Everyone else passed: the last one to play leads a new round
-    const leader = table.trick?.playerIndex ?? table.turn;
-    table.trick = null;
-    table.passed = new Set();
-    return setTurn(table.seats[leader] ? leader : active[0] ?? leader);
-  }
-  let next = (table.turn + 1) % seatCount();
-  while (!inPlay(next)) next = (next + 1) % seatCount();
-  setTurn(next);
+  const seatAfter = (from: number, ok: (i: number) => boolean) => {
+    for (let step = 1; step <= seatCount(); step++) if (ok((from + step) % seatCount())) return (from + step) % seatCount();
+    return -1;
+  };
+  const leader = table.trick?.playerIndex ?? -1;
+  const next = seatAfter(table.turn, i => canPlay(i) && !table.passed.has(i) && i !== leader);
+  if (next >= 0) return setTurn(next);
+  // Everyone else passed: the last one to play leads a new round, or the next seat when that one is out of cards
+  const from = leader < 0 ? table.turn : leader;
+  table.trick = null;
+  table.passed = new Set();
+  setTurn(canPlay(from) ? from : seatAfter(from, canPlay));
 }
 
 /* ----------------------------------------------------------------- settlement */
 
-/** Host only. */
-function settle(winnerSeat: number, instantReason = '') {
-  const winner = table.seats[winnerSeat];
-  if (!state.isHost || state.status !== 'playing' || !winner) return;
-  const bet = state.room!.bet;
-  const losers = table.seats
-    .map((seat, i) => ({ seat: seat!, cards: hands[i] }))
-    .filter(l => l.seat && l.seat !== winner)
-    .sort((a, b) => a.seat.cardCount - b.seat.cardCount);
-  const total = losers.length + 1;
-
-  let gain = 0;
-  const results: MatchResult[] = losers.map(({ seat, cards }, i) => {
-    const frozen = seat.cardCount === 13; // never played a card
-    let rankName: string;
-    let delta: number;
-    let details: string[] = [];
-    if (instantReason) {
-      rankName = 'Thua';
-      delta = -(total === 2 ? 1 : 2) * bet;
-    } else {
-      const isLast = i === losers.length - 1;
-      if (total === 2) [rankName, delta] = frozen ? ['Cóng', -2] : ['Nhì', -1];
-      else if (i === 0) [rankName, delta] = ['Nhì', total === 3 ? -1 : 1];
-      else if (frozen) [rankName, delta] = ['Cóng', -4];
-      else [rankName, delta] = isLast ? ['Bét', -2] : ['Ba', -1];
-      const thui = calculateThuiPenalty(cards as never, bet);
-      delta = delta * bet - thui.penalty;
-      details = thui.details;
-    }
+/** Host only. Without `instantWinner` the order is who ran out of cards first, then who holds fewer. */
+function settle(instantWinner = -1, instantReason = '') {
+  if (!state.isHost || state.status !== 'playing') return;
+  const place = (i: number) => {
+    if (i === instantWinner) return -1;
+    const at = table.done.indexOf(i);
+    return at >= 0 ? at : (table.frozen.has(i) ? 200 : 100) + table.seats[i]!.cardCount;
+  };
+  const order = table.seats.map((_, i) => i).filter(i => table.seats[i]).sort((a, b) => place(a) - place(b));
+  if (!order.length) return;
+  const lines = score(
+    state.room!.mode, state.room!.bet,
+    order.map(i => ({ cardCount: table.seats[i]!.cardCount, cards: hands[i], frozen: table.frozen.has(i) })),
+    instantReason
+  );
+  const results: MatchResult[] = order.map((i, n) => {
+    const seat = table.seats[i]!;
+    const { delta, ...line } = lines[n];
     seat.roomScore += delta;
-    gain -= delta;
-    return { name: seat.name, rankName, metricText: `Còn ${seat.cardCount} lá`, deltaCoins: delta, totalRoomScore: seat.roomScore, details };
+    return { name: seat.name, ...line, deltaCoins: delta, totalRoomScore: seat.roomScore };
   });
-  winner.roomScore += gain;
-  results.unshift({
-    name: winner.name,
-    rankName: instantReason ? 'Tới trắng' : 'Nhất',
-    metricText: instantReason || 'Hết bài',
-    deltaCoins: gain,
-    totalRoomScore: winner.roomScore,
-    details: []
-  });
+  const winner = table.seats[order[0]]!;
 
   finish(winner.id, results);
   realtime.send({
@@ -444,6 +440,8 @@ export const tienlen: GameModule = {
     table.seats = data.seats ?? [null, null, null, null];
     table.turn = data.turnIndex ?? 0;
     table.passed = new Set(data.passedSeats ?? []);
+    table.done = data.done ?? [];
+    table.frozen = new Set(data.frozen ?? []);
     if (data.trick) {
       const cards = (data.trick.cards as Card[]).map(makeCard);
       table.trick = table.pile = { ...identify(cards), cards, playerIndex: data.trick.playerIndex };
@@ -459,6 +457,8 @@ export const tienlen: GameModule = {
     seats: table.seats,
     turnIndex: table.turn,
     passedSeats: [...table.passed],
+    done: table.done,
+    frozen: [...table.frozen],
     trick: table.trick && { cards: plain(table.trick.cards), playerIndex: table.trick.playerIndex }
   }),
   players: () => table.seats.filter(Boolean) as Seat[],
@@ -476,9 +476,10 @@ export const tienlen: GameModule = {
     if (index < 0) return;
     table.seats[index] = null;
     if (state.status !== 'playing') return;
-    const left = table.seats.filter(Boolean);
-    if (left.length === 1) {
-      if (state.isHost) settle(table.seats.findIndex(Boolean));
+    table.done = table.done.filter(i => i !== index);
+    table.frozen.delete(index);
+    if (isOver()) {
+      endSoon();
     } else if (table.turn === index) {
       advance(); // do not leave the table waiting for someone who is gone
     }
@@ -486,8 +487,7 @@ export const tienlen: GameModule = {
   hostChanged() {
     const me = mySeat();
     if (state.isHost && me) me.isReady = true;
-    const done = table.seats.findIndex(s => s?.cardCount === 0);
-    if (state.isHost && state.status === 'playing' && done >= 0) return settle(done);
+    if (state.isHost && state.status === 'playing' && isOver()) return settle();
     // The new host now plays for the bots
     if (state.isHost && state.status === 'playing' && table.seats[table.turn]?.isBot) setTurn(table.turn);
   },

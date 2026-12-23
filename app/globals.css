@@ -68,6 +68,18 @@ h1, h2, h3 { font-weight: 700; line-height: 1.25; text-wrap: balance; }
   width: 100%; min-height: 48px; padding: 10px 14px; border: 1.5px solid #8f978b; border-radius: 6px;
   background: #fff; color: var(--ink); font-size: 1rem;
 }
+.select { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-right: 16px; text-align: left; }
+.select svg { flex: none; }
+.select[aria-expanded='true'] { border-color: var(--shutter); }
+.select[aria-expanded='true'] svg { rotate: 180deg; }
+.select-list {
+  position: fixed; inset: auto; z-index: 5; margin: 0; padding: 4px; overflow-y: auto; overscroll-behavior: contain;
+  border: 1.5px solid var(--shutter); border-radius: 6px; background: #fff; color: var(--ink); box-shadow: 0 8px 20px rgb(6 40 41 / .28);
+}
+.select-list li { display: flex; align-items: center; min-height: 44px; padding: 8px 10px; border-radius: 4px; line-height: 1.3; cursor: pointer; }
+.select-list li[data-active] { background: #dde1d8; }
+.select-list li[aria-selected='true'] { background: var(--shutter); color: var(--on-shutter); font-weight: 600; }
+.select-list li[aria-selected='true'][data-active] { background: var(--shutter-deep); }
 .check { display: flex; gap: 12px; align-items: flex-start; min-height: 32px; cursor: pointer; }
 .check input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--shutter); }
 .check small { display: block; color: var(--ink-soft); font-size: .86rem; }

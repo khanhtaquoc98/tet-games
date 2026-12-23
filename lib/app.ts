@@ -116,6 +116,7 @@ export function publishRoom() {
     hostId: user.id,
     hostName: user.name,
     bet: room.bet,
+    mode: room.mode,
     maxPlayers: room.maxPlayers,
     playerCount: Math.max(1, game?.players().length ?? 1),
     isPrivate: false,

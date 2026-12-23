@@ -38,6 +38,7 @@ export interface RoomSummary {
   hostId: string;
   hostName: string;
   bet: number;
+  mode?: string;
   maxPlayers: number;
   playerCount: number;
   isPrivate: boolean;

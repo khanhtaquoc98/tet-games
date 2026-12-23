@@ -26,7 +26,8 @@ export const GAMES: Record<GameType, GameInfo> = {
   tienlen: {
     name: 'Tiến lên', prefix: 'HEO', blurb: '2 đến 4 người, thiếu người thì thêm bot',
     seats: [2, 3, 4], defaultSeats: 4, per: 'ván', mark: '2♥',
-    turn: { label: 'Thời gian mỗi lượt', seconds: [15, 20, 30, 45, 0], default: 20 }
+    turn: { label: 'Thời gian mỗi lượt', seconds: [15, 20, 30, 45, 0], default: 20 },
+    modes: { label: 'Kiểu tính điểm', options: [['nhat_nhi_ba_bet', 'Nhất nhì ba bét'], ['dem_la', 'Đếm lá']] }
   },
   binh: {
     name: 'Binh', prefix: 'BINH', blurb: '2 đến 4 người, xếp 13 lá thành 3 chi',
@@ -68,6 +69,9 @@ export const GAMES: Record<GameType, GameInfo> = {
     turn: { label: 'Thời gian mỗi nước', seconds: [60, 120, 300, 0], default: 120 }
   }
 };
+
+/** "điểm mỗi ...": counting cards stakes each card instead of the match. */
+export const stakePer = (type: GameType, mode?: string) => (mode === 'dem_la' ? 'lá' : GAMES[type].per);
 
 export const GAME_TYPES = Object.keys(GAMES) as GameType[];
 

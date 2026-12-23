@@ -16,9 +16,11 @@ const TIENLEN = [
   ['Thứ tự bài', '3 nhỏ nhất, rồi tới A, lớn nhất là 2 (heo). Cùng số thì bích, chuồn, rô, cơ.'],
   ['Đánh trước', 'Ván đầu, ai giữ 3 bích đánh trước và phải có lá đó. Các ván sau, người thắng ván trước đánh trước.'],
   ['Chặt', '3 đôi thông chặt 1 heo. Tứ quý chặt heo, đôi heo và 3 đôi thông. 4 đôi thông chặt được tất cả.'],
-  ['Tới trắng', 'Sảnh rồng, 6 đôi, tứ quý 2 hoặc 13 lá cùng màu thì thắng ngay.'],
-  ['Điểm', '2 người: +1, −1. 3 người: +3, −1, −2. 4 người: +2, +1, −1, −2. Nhân với điểm mỗi ván.'],
-  ['Phạt', 'Chưa đánh lá nào là cóng, thua gấp đôi. Còn heo hoặc hàng trên tay bị trừ thêm.']
+  ['Tới trắng', 'Sảnh rồng, 6 đôi, tứ quý 2 hoặc 13 lá cùng màu thì thắng ngay. Kiểu đếm lá: mỗi người thua 26 lá.'],
+  ['Kiểu nhất nhì ba bét', 'Có người về nhất thì những người còn lại đánh tiếp tới khi còn một người. 2 người: +1, −1. 3 người: +3, −1, −2. 4 người: +2, +1, −1, −2. Nhân với điểm mỗi ván.'],
+  ['Kiểu đếm lá', 'Có người hết bài là hết ván. Mỗi lá còn trên tay thua 1 lá điểm, người thắng ăn hết.'],
+  ['Cóng', 'Có người về nhất mà bạn chưa đánh lá nào là cóng, phải nghỉ luôn. Nhất nhì ba bét: −4, bàn 2 người −2. Đếm lá: tính 26 lá.'],
+  ['Thối và chặt', 'Heo đen 1, heo đỏ 2, 3 đôi thông 3, tứ quý 4, 4 đôi thông 5. Kiểu đếm lá thì nhân 5: heo đen 5 lá, heo đỏ 10 lá. Điểm thối về người nhất.']
 ];
 const BINH = [
   ['Xếp bài', 'Chia 13 lá thành 3 chi: chi đầu 3 lá, chi giữa 5 lá, chi cuối 5 lá. Chi cuối phải mạnh nhất, chi đầu yếu nhất.'],
