@@ -1,67 +1,56 @@
 'use client';
 
 import { useState } from 'react';
-import { cardName, imageOf, rankOf, suitOf } from '@/lib/engine/binh';
-import { best, change, CHIPS, handName } from '@/lib/engine/poker';
-import { choices, poker, send, stack, total, type Gambler } from '@/lib/games/poker';
+import { best, bestFive, change, CHIPS, handName } from '@/lib/engine/poker';
+import { choices, isSeen, poker, send, stack, total, type Gambler } from '@/lib/games/poker';
 import { openDialog, useApp } from '@/lib/store';
 import { Clock } from '../Clock';
 import { RoomBar, Score } from '../ui';
+import { Amount, Card, Chip, n } from './cards';
 import css from './poker.module.css';
 
-const n = (value: number) => value.toLocaleString('vi-VN');
-
-/** Colours follow the chips of a real set. */
-function Chip({ value, plain }: { value: number; plain?: boolean }) {
-  return <i className={css.chip} data-v={value} aria-hidden>{!plain && <span>{value < 1000 ? value : `${value / 1000}K`}</span>}</i>;
-}
-
 /** A pile per chip value, the biggest first. */
-function Piles({ amount, spread }: { amount: number; spread?: boolean }) {
+function Piles({ amount }: { amount: number }) {
   return (
-    <span className={css.piles} role="img" aria-label={`${n(amount)} chip`}>
-      {change(amount, spread).reverse().map(([value, count]) => (
+    <span className={css.piles} aria-hidden>
+      {change(amount).reverse().map(([value, count]) => (
         <span key={value} style={{ '--n': Math.min(count, 9) } as React.CSSProperties}>
-          {Array.from({ length: Math.min(count, 9) }, (_, i) => <Chip key={i} value={value} plain={i < Math.min(count, 9) - 1} />)}
+          {Array.from({ length: Math.min(count, 9) }, (_, i) => <Chip key={i} value={value} level={i} plain={i < Math.min(count, 9) - 1} />)}
         </span>
       ))}
     </span>
   );
 }
 
-const biggest = (amount: number) => change(amount).at(-1)?.[0] ?? CHIPS[0];
-const profit = (value: number) => (value > 0 ? `Lời ${n(value)}` : value < 0 ? `Lỗ ${n(-value)}` : '');
-
-function Card({ card }: { card: number }) {
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={`/cards/${imageOf(card)}.webp`} width={127} height={177} alt={cardName(card)} draggable={false} />;
-}
-
-/** Someone else's card, too small for the picture. */
-function Small({ card }: { card?: number }) {
-  if (card === undefined) return <span className={css.back} />;
-  return <span className={css.small} data-red={suitOf(card) > 1 || undefined} role="img" aria-label={cardName(card)}>{{ 11: 'J', 12: 'Q', 13: 'K', 14: 'A' }[rankOf(card)] ?? rankOf(card)}{'♠♣♦♥'[suitOf(card)]}{'\uFE0E'}</span>;
-}
-
-function Seat({ player, place, mine }: { player: Gambler | null; place: number; mine: boolean }) {
+function Seat({ player, place, mine, five }: { player: Gambler; place: number; mine: boolean; five?: number[] }) {
   const { isHost } = useApp();
   const { data } = poker;
-  if (!player) return <li className={css.seat} data-place={place} data-empty><span>Trống</span></li>;
   const turn = data.turnId === player.id;
   const dealt = player.cards.length > 0 && data.phase !== 'idle';
-  const open = data.open && !player.folded;
-  const note = player.away ? 'Mất kết nối' : data.phase === 'show' ? player.hand : dealt ? player.last || (player.chips ? '' : 'Tất tay') : data.status === 'playing' ? 'Chờ ván sau' : '';
+  const over = data.phase === 'show';
+  const seen = isSeen(player);
+  const net = over ? player.net ?? 0 : 0;
+  const playing = data.status === 'playing';
+  const note = player.away ? 'Mất kết nối'
+    : dealt && (seen || mine) && (over || !player.folded) && data.board.length ? handName(best([...player.cards, ...data.board]))
+      : over ? (dealt && player.folded ? 'Đã bỏ' : '')
+        : dealt ? player.last || (player.chips ? '' : 'All-in') : playing ? 'Chờ ván sau' : '';
   return (
-    <li className={css.seat} data-place={place} data-turn={turn || undefined} data-out={(dealt && player.folded) || undefined} data-won={(data.phase === 'show' && (player.net ?? 0) > 0) || undefined}>
-      {dealt && !mine && !player.folded && <span className={css.hole}><Small card={open ? player.cards[0] : undefined} /><Small card={open ? player.cards[1] : undefined} /></span>}
-      <button type="button" disabled={!isHost || mine} onClick={() => openDialog('person', player.id)}>
+    <li className={css.seat} data-place={place} data-mine={mine || undefined} data-turn={turn || undefined} data-out={(dealt && player.folded && !seen) || undefined} data-won={net > 0 || undefined}>
+      <button type="button" className={css.box} disabled={!isHost || mine} onClick={() => openDialog('person', player.id)}>
+        <i className={css.face} aria-hidden>{[...player.name][0]?.toUpperCase()}</i>
         <b>{player.name}</b>
-        <span>{n(data.hands ? player.chips : stack())}{data.phase === 'show' && !!player.net && <> <Score value={player.net} delta /></>}</span>
-        <small>{note || profit(player.roomScore)}</small>
+        <span className={css.total}><Amount value={data.hands ? player.chips : stack()} /></span>
+        <small>{net > 0 && <><Score value={net} delta /> </>}{note}</small>
+        {turn && data.endsAt > 0 && <Clock key={data.endsAt} endsAt={data.endsAt} mine={mine} />}
       </button>
       {data.dealer === player.seat && data.hands > 0 && <i className={css.dealer} title="Người chia">D</i>}
-      {turn && data.endsAt > 0 && <Clock key={data.endsAt} endsAt={data.endsAt} mine={mine} />}
-      {player.bet > 0 && data.status === 'playing' && <em className={css.bet}><Chip value={biggest(player.bet)} plain />{n(player.bet)}</em>}
+      <div className={css.front}>
+        {dealt && !mine && (!player.folded || seen) && (
+          <span className={css.hole} data-seen={seen || undefined}><Card card={seen ? player.cards[0] : undefined} five={five} /><Card card={seen ? player.cards[1] : undefined} five={five} /></span>
+        )}
+        {player.bet > 0 && playing && <em className={css.bet}><Amount value={player.bet} /></em>}
+      </div>
     </li>
   );
 }
@@ -71,43 +60,54 @@ const ICONS = {
   fold: <><rect x="3" y="5" width="9" height="13" rx="1.5" transform="rotate(-10 7.5 11.5)" /><path d="M14 5.5l5 .9a1.5 1.5 0 0 1 1.2 1.7l-1.4 8.4a1.5 1.5 0 0 1-1.7 1.2l-2.6-.4M3 21L21 3" /></>,
   // One chip put in to match
   call: <><circle cx="12" cy="8" r="5.5" /><path d="M12 5.5v5M9.5 8h5M4 17h16M4 21h16" /></>,
-  // Nothing to pay: a tick
-  check: <path d="M4 12.5l5.5 5.5L20 6.5" />,
+  // More on top
   raise: <path d="M12 20V5M5.5 11.5L12 5l6.5 6.5" />,
-  // Everything goes up
-  allin: <path d="M5.5 11L12 4.5l6.5 6.5M5.5 17L12 10.5l6.5 6.5M4 21h16" />
+  // Nothing to pay: a tick
+  check: <path d="M4 12.5l5.5 5.5L20 6.5" />
 };
 const Icon = ({ name }: { name: keyof typeof ICONS }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>{ICONS[name]}</svg>
 );
 
+/** Pick how much with the slider or a shortcut, then press the raise button. */
 function Actions() {
   const can = choices();
   const { data } = poker;
-  const [picked, setPicked] = useState<{ at: string; to: number } | null>(null);
-  if (!can) return null;
   const at = `${data.hands} ${data.board.length} ${data.high}`;
-  const to = Math.min(can.most, Math.max(can.least, picked?.at === at ? picked.to : can.least));
-  const pick = (value: number) => setPicked({ at, to: Math.min(can.most, Math.max(can.least, Math.round(value / CHIPS[0]) * CHIPS[0])) });
+  const [picked, setPicked] = useState({ at: '', to: 0 });
+  const [draft, setDraft] = useState<string | null>(null);
+  if (!can) return null;
+  const { least, most } = can;
+  const fit = (value: number) => Math.min(most, Math.max(least, Math.round(value / CHIPS[0]) * CHIPS[0]));
+  const to = picked.at === at ? fit(picked.to) : least;
+  const pick = (value: number) => { setDraft(null); setPicked({ at, to: value }); };
   const pot = total(data) + can.call;
+  const levels: [string, number][] = [['Thấp nhất', least], ['½ hũ', fit(data.high + pot / 2)], ['Hũ', fit(data.high + pot)], ['2x hũ', fit(data.high + pot * 2)], ['All-in', most]];
+  const active = to === most ? 4 : levels.findIndex(([, value]) => value === to);
   return (
     <div className={css.actions}>
-      {can.canRaise && can.most > can.least && (
-        <div className={css.sizes}>
-          <button type="button" onClick={() => pick(can.least)}>Ít nhất</button>
-          <button type="button" onClick={() => pick(data.high + pot / 2)}>½ hũ</button>
-          <button type="button" onClick={() => pick(data.high + pot)}>Cả hũ</button>
-          <button type="button" onClick={() => pick(can.most)}>Tất tay</button>
-          <p>
-            {CHIPS.filter(v => can.least + v <= can.most).slice(-5).map(v => (
-              <button key={v} type="button" aria-label={`Tố thêm ${n(v)}`} onClick={() => pick(to + v)}><Chip value={v} /></button>
-            ))}
-          </p>
-        </div>
+      {can.canRaise && (
+        <>
+          <input
+            type="range" className={css.slider} aria-label="Mức tố" aria-valuetext={n(to)} min={least} max={most} step={CHIPS[0]} value={to} disabled={least === most}
+            style={{ '--p': `${least === most ? 100 : (to - least) / (most - least) * 100}%` } as React.CSSProperties}
+            onChange={e => pick(Number(e.target.value))}
+          />
+          <div className={css.levels}>
+            {levels.map(([label, value], i) => <button key={label} type="button" aria-pressed={active === i} onClick={() => pick(value)}>{label}</button>)}
+            <input
+              className={css.amount} aria-label="Nhập mức tố" inputMode="numeric" value={draft ?? n(to)}
+              onFocus={() => setDraft(String(to))}
+              onChange={e => setDraft(e.target.value.replace(/\D/g, ''))}
+              onBlur={() => (draft ? pick(Number(draft)) : setDraft(null))}
+              onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+            />
+          </div>
+        </>
       )}
-      <button type="button" className="btn btn-red" onClick={() => send('fold')}><Icon name="fold" />Bỏ bài</button>
-      <button type="button" className="btn" onClick={() => send('call')}><Icon name={can.call ? 'call' : 'check'} />{can.call ? `Theo ${n(can.call)}` : 'Xem'}</button>
-      {can.canRaise && <button type="button" className="btn btn-main" onClick={() => send('raise', to)}><Icon name={to === can.most ? 'allin' : 'raise'} />{to === can.most ? 'Tất tay' : `Tố ${n(to)}`}</button>}
+      <button type="button" className={css.fold} onClick={() => send('fold')}><Icon name="fold" />Bỏ bài</button>
+      <button type="button" className={css.call} onClick={() => send('call')}><Icon name={can.call ? 'call' : 'check'} />{can.call ? `Theo ${n(can.call)}` : 'Xem'}</button>
+      {can.canRaise && <button type="button" className={css.raise} onClick={() => send('raise', to)}><Icon name="raise" />{to === most ? `All-in ${n(most)}` : `Tố lên ${n(to)}`}</button>}
     </div>
   );
 }
@@ -119,10 +119,15 @@ export default function PokerRoom({ onLeave }: { onLeave: () => void }) {
   const playing = status === 'playing';
   const seats = room!.maxPlayers;
   const base = me?.seat ?? 0;
-  const around = Array.from({ length: seats }, (_, i) => data.players.find(p => p.seat === (base + i) % seats) ?? null);
   const turn = poker.find(data.turnId);
   const hasCards = !!me?.cards.length && data.phase !== 'idle';
-  const text = data.phase === 'show' ? data.note
+  const over = data.phase === 'show';
+  const winner = over ? data.players.filter(p => p.cards.length && (p.net ?? 0) > 0).sort((a, b) => b.net! - a.net!)[0] : undefined;
+  // The winning five stand out once the winner's cards are on the table
+  const five = winner && isSeen(winner) && data.board.length > 2 ? bestFive([...winner.cards, ...data.board]) : undefined;
+  const canShow = over && hasCards && !isSeen(me!);
+  const canAdd = isHost && room!.allowBots && poker.hasFreeSeat();
+  const text = over ? data.note
     : turn ? (turn === me ? 'Tới lượt bạn' : `Tới lượt ${turn.name}`)
       : playing ? (data.open ? 'Hết người tố, lật bài' : 'Chia bài tiếp') : '';
   return (
@@ -131,44 +136,45 @@ export default function PokerRoom({ onLeave }: { onLeave: () => void }) {
         detail={`mù ${room!.bet}/${room!.bet * 2}`} onLeave={onLeave}
         items={[
           isHost && !playing && { label: 'Cài đặt phòng', run: () => openDialog('settings') },
-          isHost && room!.allowBots && poker.hasFreeSeat() && { label: 'Thêm bot', run: () => poker.addBot() }
+          canAdd && { label: 'Thêm bot', run: () => poker.addBot() }
         ]}
       />
       <div className={css.body}>
-        <div className={css.table} data-seats={seats}>
+        <div className={css.table} data-seats={seats} data-over={over || undefined}>
           <ol className={css.seats}>
-            {around.map((p, i) => (i || !me) && <Seat key={i} player={p} place={Math.round(i * 8 / seats)} mine={false} />)}
+            {data.players.map(p => <Seat key={p.id} player={p} place={Math.round((p.seat - base + seats) % seats * 8 / seats)} mine={p === me} five={p === winner ? five : undefined} />)}
           </ol>
           <section className={css.middle} aria-live="polite">
-            {data.phase !== 'idle' && (
-              <>
-                <p className={css.pot}><Piles amount={total(data)} /><span>Hũ <b>{n(total(data))}</b></span></p>
-                <div className={css.board}>{[0, 1, 2, 3, 4].map(i => data.board[i] === undefined ? <span key={i} className={css.slot} /> : <Card key={i} card={data.board[i]} />)}</div>
-              </>
-            )}
+            <div className={css.pot}>
+              {data.phase !== 'idle' && <p>Hũ <b>{n(total(data))}</b><Piles amount={total(data)} /></p>}
+              {winner && winner !== me && isSeen(winner) && (
+                <div className={css.winner}><Card card={winner.cards[0]} five={five} /><Card card={winner.cards[1]} five={five} /></div>
+              )}
+            </div>
+            <div className={css.board}>{[0, 1, 2, 3, 4].map(i => data.board[i] === undefined ? <span key={i} className={css.slot} /> : <Card key={i} card={data.board[i]} five={five} />)}</div>
             <p className={css.text} role="status">{text}</p>
-            {!playing && (isHost
-              ? <div className={css.start}>
-                <button type="button" className="btn btn-main btn-big" disabled={data.players.length < 2} onClick={() => poker.act({ t: 'start' })}>{data.players.length < 2 ? 'Cần ít nhất 2 người' : data.hands ? 'Chia ván mới' : 'Chia bài'}</button>
-                {room!.allowBots && poker.hasFreeSeat() && <button type="button" className="btn" onClick={() => poker.addBot()}>Thêm bot</button>}
+            {me && hasCards && (
+              <div className={css.hand} data-out={(me.folded && !me.shown) || undefined} aria-label="Bài của bạn" role="group">
+                <Card card={me.cards[0]} five={winner === me ? five : undefined} /><Card card={me.cards[1]} five={winner === me ? five : undefined} />
               </div>
-              : <p>Chờ chủ phòng chia bài.</p>)}
+            )}
           </section>
         </div>
-        {me && (
-          <section className={css.mine} aria-label="Bài của bạn">
-            <div className={css.hand} data-out={(hasCards && me.folded) || undefined}>
-              {hasCards && <><Card card={me.cards[0]} /><Card card={me.cards[1]} /></>}
+        <section className={css.controls} aria-label="Nút của bạn">
+          {playing ? <Actions key={data.turnId} /> : (
+            <div className={css.start}>
+              {canShow && <button type="button" className="btn btn-big" onClick={() => poker.act({ t: 'show' })}>Khoe bài</button>}
+              {isHost ? (
+                <>
+                  <button type="button" className="btn btn-main btn-big" disabled={data.players.length < 2} onClick={() => poker.act({ t: 'start' })}>{data.players.length < 2 ? 'Cần ít nhất 2 người' : data.hands ? 'Chia ván mới' : 'Chia bài'}</button>
+                  {canAdd && <button type="button" className="btn btn-big" onClick={() => poker.addBot()}>Thêm bot</button>}
+                </>
+              ) : <p>Chờ chủ phòng chia bài.</p>}
             </div>
-            <ol><Seat player={me} place={0} mine /></ol>
-            <div className={css.purse}>
-              <Piles spread amount={data.hands ? me.chips : stack()} />
-              <p>{hasCards && !me.folded && data.board.length > 0 ? `Bạn có ${handName(best([...me.cards, ...data.board])).toLowerCase()}` : ''}</p>
-            </div>
-            <Actions />
-          </section>
-        )}
+          )}
+        </section>
       </div>
+      <button type="button" className={css.leave} onClick={onLeave}>Rời bàn</button>
     </main>
   );
 }

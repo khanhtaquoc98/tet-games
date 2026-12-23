@@ -1,7 +1,7 @@
 .room { min-height: 100dvh; display: flex; flex-direction: column; }
-.body { flex: 1; display: grid; grid-template-columns: auto minmax(240px, 340px); justify-content: center; align-items: center; gap: clamp(16px, 4vw, 48px); padding: 14px var(--gutter) max(14px, env(safe-area-inset-bottom)); }
+.body { flex: 1; display: grid; grid-template-columns: auto minmax(240px, 340px); justify-content: center; align-items: center; gap: clamp(16px, calc(4 * var(--vw)), 48px); padding: 14px var(--gutter) max(14px, env(safe-area-inset-bottom)); }
 .board { position: relative; width: min(100%, calc(100dvh - 100px)); min-width: min(100%, 440px); aspect-ratio: 1; padding: 0; background: var(--paper); color: var(--ink); }
-.body > .board { width: min(62vw, calc(100dvh - 100px)); }
+.body > .board { width: min(calc(62 * var(--vw)), calc(100dvh - 100px)); }
 .grid { position: absolute; inset: 0; display: grid; grid-template: repeat(15, minmax(0, 1fr)) / repeat(15, minmax(0, 1fr)); }
 .cell { margin: 5%; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1.5px var(--ink-soft); }
 .cell[data-color] { background: color-mix(in srgb, var(--side) 38%, #fff); box-shadow: inset 0 0 0 2px var(--side); }

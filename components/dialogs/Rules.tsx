@@ -34,11 +34,12 @@ const BINH = [
 const POKER = [
   ['Chia bài', 'Mỗi người 2 lá riêng. Giữa bàn lật 3 lá, rồi 1 lá, rồi 1 lá nữa. Ghép 5 lá mạnh nhất trong 7 lá.'],
   ['Mù', 'Hai người ngồi sau người chia (D) đặt trước mù nhỏ và mù lớn. Chỗ chia chuyển một người sau mỗi ván.'],
-  ['Tới lượt', 'Bỏ bài, theo cho bằng mức cao nhất, hoặc tố thêm. Chưa ai đặt thì được xem miễn phí. Mức tố thêm ít nhất bằng lần tố trước.'],
-  ['Tất tay', 'Hết chip vẫn ở lại tới cuối, nhưng chỉ ăn phần hũ mà mình đã góp đủ.'],
+  ['Tới lượt', 'Bỏ bài, theo cho bằng mức cao nhất, hoặc tố thêm. Chưa ai đặt thì được xem miễn phí. Muốn tố thì chọn mức (thấp nhất, ½ hũ, bằng hũ, gấp đôi hũ, All-in) hoặc kéo thanh trượt, rồi bấm nút Tố. All-in là đặt hết chip.'],
+  ['All-in', 'Hết chip vẫn ở lại tới cuối, nhưng chỉ ăn phần hũ mà mình đã góp đủ.'],
   ['Thứ tự', 'Mậu thầu, đôi, thú, sám, sảnh, thùng, cù lũ, tứ quý, thùng phá sảnh. A lớn nhất, và làm lá 1 trong sảnh A 2 3 4 5. Bằng nhau thì chia hũ.'],
   ['Chip', 'Mọi người được phát số chip như nhau, chọn lúc mở bàn. Chip nhỏ nhất là 5, nên mọi mức đặt đều chẵn 5. Hết ván, chip lẻ tự đổi sang chip lớn.'],
-  ['Lời lỗ', 'Dưới tên có ghi đang lời hay lỗ bao nhiêu chip. Không đủ chip đặt mù lớn thì ván sau được phát lại, phần đã lỗ vẫn giữ.']
+  ['Khoe bài', 'Bài đã bỏ không ai thấy. Hết ván, ai muốn thì bấm Khoe bài để cả bàn xem.'],
+  ['Hết chip', 'Không đủ chip đặt mù lớn thì ván sau được phát lại số chip ban đầu.']
 ];
 const BAUCUA = [
   ['Đặt', 'Nhà cái lắc xong, mọi người đặt điểm vào nai, bầu, gà, cá, cua, tôm. Đặt nhiều ô cũng được.'],

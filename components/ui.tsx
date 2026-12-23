@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { closeDialog, openDialog, state, useApp, type DialogName } from '@/lib/store';
+import { closeDialog, openDialog, state, toggleChat, useApp, type DialogName } from '@/lib/store';
 
 export function Sheet({ title, children }: { title: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -103,7 +103,7 @@ export function RoomBar({ detail, onLeave, items, children }: {
       </button>
       {children}
       <button type="button" className="btn btn-main" onClick={() => openDialog('invite')}>Mời</button>
-      <button type="button" className="btn" style={{ position: 'relative' }} onClick={() => openDialog('chat')}>
+      <button type="button" className="btn" style={{ position: 'relative' }} onClick={toggleChat}>
         Chat{unread > 0 && <i className="dot"><span className="sr">{unread} tin mới</span></i>}
       </button>
       <div className="menu" ref={ref}>

@@ -22,14 +22,14 @@
 
 .pile p { margin-bottom: 10px; font-weight: 600; }
 .pile > div { display: flex; justify-content: center; }
-.pile span { width: clamp(46px, 7vw, 84px); margin: 0 -10px; animation: play .2s ease-out; }
+.pile span { width: clamp(46px, calc(7 * var(--vw)), 84px); margin: 0 -10px; animation: play .2s ease-out; }
 .pile[data-old] > div { opacity: .35; }
 .pile img, .hand img { display: block; width: 100%; height: auto; border-radius: 5px; background: #fff; }
 @keyframes play { from { transform: translateY(40px); } }
 
 .mine { padding: 0 var(--gutter) max(12px, env(safe-area-inset-bottom)); }
 /* Cards overlap just enough for the whole hand to fit the width */
-.hand { --w: clamp(52px, 8.4vw, 96px); display: flex; justify-content: center; padding-top: 22px; max-width: 1000px; margin: 0 auto; }
+.hand { --w: clamp(52px, calc(8.4 * var(--vw)), 96px); display: flex; justify-content: center; padding-top: 22px; max-width: 1000px; margin: 0 auto; }
 .hand li { width: calc((100% - var(--w)) / max(var(--n) - 1, 1)); max-width: calc(var(--w) * .8); min-width: 0; }
 .hand li:last-child { width: var(--w); max-width: var(--w); flex: none; }
 .hand button { display: block; width: var(--w); padding: 0; border: 0; border-radius: 5px; background: none; transition: transform .12s; box-shadow: -2px 0 5px rgb(6 40 41 / .35); }

@@ -51,20 +51,29 @@ export function best(cards: number[]): number {
   return pack(0, high.slice(0, 5));
 }
 
+/** The five cards that make the best hand. */
+export function bestFive(cards: number[]): number[] {
+  const goal = best(cards);
+  for (let a = 0; a < cards.length; a++) for (let b = a; b < cards.length; b++) {
+    const five = cards.filter((_, i) => i !== a && i !== b);
+    if (five.length === 5 && best(five) === goal) return five;
+  }
+  return cards.length === 5 ? cards : [];
+}
+
 /** Chip values. Every amount in a game is a multiple of the smallest. */
 export const CHIPS = [5, 10, 50, 100, 500, 1000, 5000];
 export const STACKS = [1000, 2000, 5000, 10000, 20000];
 
 /**
- * An amount in chips, smallest first: [value, count]. As few as possible, or with `spread` a few small ones left to bet with.
+ * An amount in as few chips as possible, smallest first: [value, count].
  * As it only depends on the amount, small chips won in a hand are changed up by themselves.
  */
-export function change(amount: number, spread = false): [number, number][] {
+export function change(amount: number): [number, number][] {
   const out: [number, number][] = [];
   CHIPS.forEach((value, i) => {
     const next = CHIPS[i + 1];
-    let count = next ? (amount % next) / value : amount / value;
-    if (spread && next && count < 2 && amount > next * 2) count += next / value;
+    const count = next ? (amount % next) / value : amount / value;
     if (count) out.push([value, count]);
     amount -= count * value;
   });

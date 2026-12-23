@@ -22,6 +22,8 @@ export const state = {
   status: 'waiting' as GameStatus,
   chat: [] as { id: number; sender: string; text: string; system: boolean }[],
   unread: 0,
+  /** The chat panel is wanted in the corner. It shows where the screen is wide enough. */
+  docked: true,
   results: null as MatchResult[] | null,
   resultsAreHistory: false,
   dialog: null as { name: DialogName; arg?: number | string } | null,
@@ -57,6 +59,16 @@ export function toast(text: string) {
   commit();
 }
 
+export const isWide = () => matchMedia('(min-width: 1180px) and (min-height: 560px)').matches;
+
+/** Chat lives in the corner of wide screens, and in a dialog on the others. */
+export function toggleChat() {
+  if (!isWide()) return openDialog('chat');
+  state.docked = !state.docked;
+  state.unread = 0;
+  commit();
+}
+
 export function openDialog(name: DialogName, arg?: number | string) {
   if (name === 'chat') state.unread = 0;
   state.dialog = { name, arg };
@@ -70,5 +82,5 @@ export function closeDialog() {
 
 export function addChat(sender: string, text: string, system = true) {
   state.chat = [...state.chat.slice(-99), { id: ++counter, sender, text, system }];
-  if (!system && state.dialog?.name !== 'chat') state.unread++;
+  if (!system && state.dialog?.name !== 'chat' && !(state.docked && isWide())) state.unread++;
 }

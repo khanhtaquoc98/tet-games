@@ -28,7 +28,7 @@ export default function TvScreen({ onLeave }: { onLeave: () => void }) {
   const playing = status === 'playing';
   const last = table.drawn.at(-1);
   return (
-    <main className={css.tv}>
+    <main className={css.tv} data-tv>
       <div className={css.stage}>
         {playing ? (
           <>

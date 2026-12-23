@@ -8,7 +8,9 @@ import { joinRoom, leaveRoom } from '@/lib/app';
 import { typeOfCode } from '@/lib/catalog';
 import { useApp } from '@/lib/store';
 import type { GameType } from '@/lib/types';
+import { ChatCorner } from './ChatPanel';
 import { Gate } from './Gate';
+import css from './chat.module.css';
 import { CodeCells } from './ui';
 
 type Screen = React.ComponentType<{ onLeave: () => void }>;
@@ -45,7 +47,7 @@ const failures = {
 };
 
 export function RoomGate({ code }: { code: string }) {
-  const { ready, user, phase, room } = useApp();
+  const { ready, user, phase, room, docked } = useApp();
   const router = useRouter();
   const inside = useRef(false);
   const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -75,7 +77,12 @@ export function RoomGate({ code }: { code: string }) {
   if (phase === 'joined' && room?.id === code) {
     const leave = () => router.push('/');
     const Room = screens[room.gameType] ?? screens.tienlen;
-    return <Room onLeave={leave} />;
+    return (
+      <div className={css.shell} data-room={room.gameType} data-docked={docked || undefined}>
+        <Room onLeave={leave} />
+        <ChatCorner />
+      </div>
+    );
   }
   if (phase === 'offline' || phase === 'notfound' || phase === 'silent' || phase === 'full') {
     const [title, help] = failures[phase];

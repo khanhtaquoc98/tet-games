@@ -2,8 +2,8 @@
 /* Board on the left, everything to read and press on the right */
 .body {
   --tall: calc(100dvh - 92px);
-  flex: 1; display: grid; justify-content: center; align-content: center; gap: 14px clamp(16px, 3vw, 40px); padding: 14px var(--gutter);
-  grid-template: 'board top' auto 'board panel' 1fr 'board bottom' auto / min(64vw, calc(var(--tall) * var(--ratio))) minmax(230px, 320px);
+  flex: 1; display: grid; justify-content: center; align-content: center; gap: 14px clamp(16px, calc(3 * var(--vw)), 40px); padding: 14px var(--gutter);
+  grid-template: 'board top' auto 'board panel' 1fr 'board bottom' auto / min(calc(64 * var(--vw)), calc(var(--tall) * var(--ratio))) minmax(230px, 320px);
 }
 .board { grid-area: board; position: relative; min-width: 0; aspect-ratio: var(--ratio); }
 .top { grid-area: top; }

@@ -34,7 +34,7 @@ export function TableTv({ table, busy, help, main, status, people, children, onL
   useWakeLock();
   useSpaceKey(() => { if (main && !main.disabled) main.run(); });
   return (
-    <main className={css.tv}>
+    <main className={css.tv} data-tv>
       <div className={css.table}>{children}</div>
       <aside className={css.side}>
         <div className={css.invite}>

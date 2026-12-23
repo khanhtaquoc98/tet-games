@@ -1,7 +1,7 @@
 'use client';
 
 import { sound } from '../engine/audio.js';
-import { best, chance, CHIPS, divide, handName, shuffled } from '../engine/poker';
+import { best, bestFive, chance, CHIPS, divide, handName, shuffled } from '../engine/poker';
 import { state } from '../store';
 import type { Player } from '../types';
 import { Board, type BoardData } from './board';
@@ -21,6 +21,8 @@ export interface Gambler extends Player {
   /** Result of the hand that just ended. */
   net: number | null;
   hand: string;
+  /** Chose to show cards nobody had to see. */
+  shown?: boolean;
 }
 interface Data extends BoardData<Gambler> {
   phase: 'idle' | 'bet' | 'deal' | 'show';
@@ -35,6 +37,8 @@ interface Data extends BoardData<Gambler> {
   /** Chips of people who left during the hand. */
   gone: number[];
   note: string;
+  /** The latest hands: who won, the winning five if they were shown, and the pot. */
+  history: { id: number; winner: string; hand: string; five: number[]; pot: number; at: number }[];
 }
 
 /** Everyone starts, and buys in again, with this much. */
@@ -44,7 +48,7 @@ let deck: number[] = []; // host only
 export const poker = new Board<Gambler, Data>({
   create: () => ({
     status: 'waiting', players: [], endsAt: 0, results: null, phase: 'idle', board: [], dealer: -1, turnId: null,
-    high: 0, minRaise: 0, hands: 0, open: false, gone: [], note: ''
+    high: 0, minRaise: 0, hands: 0, open: false, gone: [], note: '', history: []
   }),
   seat(player, data) {
     const taken = new Set(data.players.map(p => p.seat));
@@ -57,6 +61,11 @@ export const poker = new Board<Gambler, Data>({
     if (action.t === 'start') {
       if (state.room?.hostId === player.id) deal();
       return;
+    }
+    if (action.t === 'show') {
+      if (data.phase !== 'show' || !player.cards.length || isSeen(player)) return;
+      player.shown = true;
+      return poker.push();
     }
     // `n` drops a tap that was meant for an earlier bet
     if (data.phase !== 'bet' || data.turnId !== player.id || action.n !== data.high) return;
@@ -99,6 +108,9 @@ const alive = () => inHand().filter(p => !p.folded);
 export const total = (data: Pick<Data, 'players' | 'gone'>) =>
   data.players.reduce((sum, p) => sum + p.put, 0) + data.gone.reduce((a, b) => a + b, 0);
 
+/** Cards everyone may look at. */
+export const isSeen = (p: Gambler) => p.cards.length > 0 && ((poker.data.open && !p.folded) || !!p.shown);
+
 /** Players in seat order, beginning after `seat`. */
 function after(seat: number, list: Gambler[]) {
   const sorted = [...list].sort((a, b) => a.seat - b.seat);
@@ -137,7 +149,7 @@ function deal() {
   data.players.forEach(p => {
     // Out of chips: buy in again; roomScore keeps the loss. The first hand follows the latest room settings
     if (p.chips < small * 2 || !data.hands) p.chips = stack();
-    Object.assign(p, { folded: false, acted: false, bet: 0, put: 0, last: '', net: null, hand: '' });
+    Object.assign(p, { folded: false, acted: false, bet: 0, put: 0, last: '', net: null, hand: '', shown: false });
   });
   deck = shuffled();
   data.players.forEach(p => { p.cards = deck.splice(0, 2); });
@@ -179,7 +191,7 @@ function call(player: Gambler) {
   const missing = poker.data.high - player.bet;
   pay(player, missing);
   player.acted = true;
-  player.last = !missing ? 'Xem' : player.chips ? 'Theo' : 'Tất tay';
+  player.last = !missing ? 'Xem' : player.chips ? 'Theo' : 'All-in';
 }
 
 function raise(player: Gambler, to: number) {
@@ -189,7 +201,7 @@ function raise(player: Gambler, to: number) {
   const by = to - data.high;
   if ((by < data.minRaise || to % CHIPS[0]) && to < most) return false;
   pay(player, to - player.bet);
-  player.last = player.chips ? `Tố ${to.toLocaleString('vi-VN')}` : 'Tất tay';
+  player.last = player.chips ? `Tố ${to.toLocaleString('vi-VN')}` : 'All-in';
   data.high = to;
   // An all-in smaller than a full raise does not let those who already acted raise again
   if (by >= data.minRaise) {
@@ -251,6 +263,10 @@ function finish() {
   data.note = winners.length
     ? `${winners.map(p => p.name).join(' và ')} ${isShowdown ? `thắng với ${winners[0].hand.toLowerCase()}` : 'thắng, mọi người đã bỏ bài'}`
     : 'Chia đều, không ai thắng';
+  data.history = [...data.history, {
+    id: data.hands, winner: winners.map(p => p.name).join(', ') || 'Chia đều', hand: winners[0]?.hand ?? '',
+    five: isShowdown && winners.length ? bestFive([...winners[0].cards, ...data.board]) : [], pot: total(data), at: Date.now()
+  }].slice(-20);
   Object.assign(data, { status: 'finished', phase: 'show', turnId: null, open: isShowdown });
 }
 
