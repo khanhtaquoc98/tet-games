@@ -3,8 +3,6 @@
 .card[data-red] { color: #dc3a22; }
 .card b { display: block; font: 700 calc(var(--w) * .44)/1 var(--body); letter-spacing: -.04em; }
 .card i { display: block; font: 400 calc(var(--w) * .46)/1 var(--body); }
-.card[data-use='yes'] { box-shadow: 0 0 0 3px #ffb547; }
-.card[data-use='no'] { opacity: .4; }
 .back { background: linear-gradient(150deg, #34436f, #232f52); box-shadow: inset 0 0 0 1px #4b5c91, 0 2px 8px rgb(0 0 0 / .35); }
 
 .amount { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }

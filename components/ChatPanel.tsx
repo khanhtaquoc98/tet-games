@@ -19,14 +19,29 @@ const SHOUTS = {
 };
 
 export function ChatPanel() {
-  const { chat, room } = useApp();
+  const { chat, room, user } = useApp();
   const list = useRef<HTMLUListElement>(null);
   const game = room?.gameType ?? 'loto';
+  const following = useRef(true); // false while reading older messages
+  const last = chat.at(-1);
   // Scrolls the list only, never the page behind it
-  useEffect(() => { list.current?.scrollTo({ top: list.current.scrollHeight }); }, [chat.length]);
+  const toEnd = () => list.current?.scrollTo({ top: list.current.scrollHeight });
+  useEffect(() => {
+    if (last && !last.system && last.sender === user?.name) following.current = true;
+    if (following.current) toEnd();
+  }, [last?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // The list has no height until its dialog or corner is on screen, and loses some to the keyboard
+  useEffect(() => {
+    const watch = new ResizeObserver(() => { if (following.current) toEnd(); });
+    watch.observe(list.current!);
+    return () => watch.disconnect();
+  }, []);
   return (
     <div className={css.panel}>
-      <ul className={css.list} ref={list}>
+      <ul className={css.list} ref={list} onScroll={e => {
+        const el = e.currentTarget;
+        if (el.clientHeight) following.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+      }}>
         {!chat.length && <li data-system>Chưa có tin nhắn. Chào cả bàn một câu đi!</li>}
         {chat.map(m => <li key={m.id} data-system={m.system || undefined}>{!m.system && <b>{m.sender}: </b>}{m.text}</li>)}
       </ul>

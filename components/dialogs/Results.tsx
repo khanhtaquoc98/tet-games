@@ -10,7 +10,10 @@ export default function Results() {
   const [winner] = results;
   const isLoto = room?.gameType === 'loto';
 
-  const button = isLoto ? 'Chọn vé ván mới' : isHost ? 'Chơi ván mới' : room?.gameType === 'tienlen' ? 'Sẵn sàng ván mới' : 'Xem lại bàn';
+  const isPoker = room?.gameType === 'poker';
+  const isTie = isPoker && results[1]?.rankName === winner.rankName;
+
+  const button = isPoker && isHost ? 'Mở tour mới' : isLoto ? 'Chọn vé ván mới' : isHost ? 'Chơi ván mới' : room?.gameType === 'tienlen' ? 'Sẵn sàng ván mới' : 'Xem lại bàn';
 
   const next = () => {
     closeDialog();
@@ -18,7 +21,7 @@ export default function Results() {
   };
 
   return (
-    <Sheet title={resultsAreHistory ? 'Kết quả ván trước' : winner.rankName === 'Hòa' ? 'Ván hòa' : `${winner.name} ${isLoto ? 'kinh!' : 'thắng!'}`}>
+    <Sheet title={resultsAreHistory ? `Kết quả ${isPoker ? 'tour' : 'ván'} trước` : isTie ? 'Đồng hạng nhất' : isPoker ? `${winner.name} thắng tour!` : winner.rankName === 'Hòa' ? 'Ván hòa' : `${winner.name} ${isLoto ? 'kinh!' : 'thắng!'}`}>
       <ol style={{ display: 'grid' }}>
         {results.map((r, i) => (
           <li key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: '0 14px', padding: '12px 0', borderTop: i ? '1.5px solid var(--paper-edge)' : 0 }}>

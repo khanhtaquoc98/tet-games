@@ -1,4 +1,4 @@
-/* A dark table with everyone on its rim. Accent blue marks whoever is to act, amber the winner. */
+/* A dark table with everyone on its rim. An amber edge marks whoever is to act, and the winner. */
 .room { --blue: #5b93ff; --amber: #ffb547; min-height: 100dvh; display: flex; flex-direction: column; background: var(--shutter); }
 .body { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 10px; width: 100%; max-width: 1100px; margin: 0 auto; padding: 8px 8px 0; }
 
@@ -25,23 +25,25 @@
 .box small { min-height: 1.25em; font-size: .82rem; color: var(--on-shutter-soft); }
 .total { font-size: .98rem; font-weight: 700; color: #8db4ff; }
 .face { display: none; }
-.seat[data-turn] .box { border-color: var(--blue); background: #22355f; box-shadow: 0 0 0 1px var(--blue); }
+.seat[data-turn] .box { border-color: transparent; background: #22355f; }
+.box > .ring { position: absolute; inset: -3px; grid-area: auto; border-radius: 15px; padding: 4px; pointer-events: none; background: conic-gradient(var(--amber) var(--left), #4a4433 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); animation: run-out linear both; }
+@property --left { syntax: '<percentage>'; inherits: false; initial-value: 100%; }
+@media (prefers-reduced-motion: reduce) { .box > .ring { animation: none !important; } }
+@keyframes run-out { from { --left: 100%; } to { --left: 0%; } }
 .seat[data-turn] small { color: #d3e0ff; }
 .seat[data-won] .box { border-color: var(--amber); box-shadow: 0 0 0 2px var(--amber); }
 .seat[data-out] .box > :not(.face) { color: #949bab; }
 .seat[data-out] .total i { opacity: .4; }
-.seat :global(.clock) { position: absolute; right: 7px; top: 5px; font: 700 .92rem/1.3 var(--body); color: #fff; }
-.seat :global(.clock)::after { content: 's'; }
-.seat :global(.clock[data-low]) { color: #ff9d8f; }
 .seat[data-mine] .box { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; min-height: 50px; }
 .seat[data-mine] .total { grid-area: 1 / 2 / 3 / 3; align-self: center; font-size: 1.2rem; }
-.seat[data-mine][data-turn] .box { padding-right: 58px; }
-.seat[data-mine] :global(.clock) { top: 50%; translate: 0 -50%; right: 10px; font-size: 1.1rem; }
 .dealer { position: absolute; z-index: 2; left: -7px; top: -12px; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--amber); color: #16181d; font: 700 .8rem/1 var(--body); }
 .hole { --w: 34px; display: flex; justify-content: center; gap: 3px; margin-top: 4px; }
 .hole:not([data-seen]) { display: none; }
-/* The winner's cards lie large beside the pot instead */
-.table:has(.winner) .seat[data-won] .hole { display: none; }
+.seat[data-won] .hole > *, .own[data-won] .hand > * { box-shadow: 0 0 0 3px var(--amber); }
+.seat[data-won] .hole { gap: 7px; margin-top: 7px; }
+/* What the cards made, right under them */
+.made { display: block; width: max-content; max-width: 100%; margin: 4px auto 0; padding: 0 9px; border-radius: 10px; background: #0b0c10; color: #fff; font: 700 .84rem/1.55 var(--body); white-space: nowrap; }
+[data-won] .made { background: var(--amber); color: #16181d; }
 .bet { position: absolute; z-index: 1; left: 50%; bottom: -14px; translate: -50%; padding: 0 8px; border-radius: 10px; background: #0b0c10; color: #fff; font: 700 .84rem/1.45 var(--body); }
 
 .pot { grid-area: pot; align-self: center; display: grid; justify-items: center; gap: 6px; }
@@ -50,17 +52,20 @@
 .piles { --s: 22px; --step: 3px; display: flex; align-items: flex-end; gap: 2px; }
 .piles > span { display: grid; padding-top: calc((var(--n) - 1) * var(--step)); }
 .piles i { --d: var(--s); grid-area: 1 / 1; translate: 0 calc(var(--i) * -1 * var(--step)); }
-.winner { --w: 42px; display: flex; gap: 5px; }
 .board { --w: clamp(44px, 15vw, 66px); grid-area: board; display: flex; justify-content: center; gap: 6px; }
 .slot { width: var(--w); aspect-ratio: 5 / 7; border: 1px dashed #596076; border-radius: calc(var(--w) * .11); }
 .text { grid-area: text; min-height: 1.5em; font-weight: 600; text-align: center; text-wrap: balance; }
-.hand { --w: 62px; grid-area: hand; align-self: end; display: flex; justify-content: center; padding-bottom: 2px; }
+.own { grid-area: hand; align-self: end; }
+.hand { --w: 62px; display: flex; justify-content: center; padding-bottom: 2px; }
 .hand > * { transform-origin: 50% 100%; }
 .hand > :first-child { transform: rotate(-4deg); margin-right: -12px; }
 .hand > :last-child { transform: rotate(5deg); }
+.cover { grid-area: me; justify-self: end; align-self: center; display: grid; justify-items: center; width: 52px; min-height: 46px; padding: 3px 0; border: 1px solid var(--shutter-line); border-radius: 12px; background: #1b1e27; color: var(--on-shutter); font-size: .8rem; font-weight: 600; line-height: 1.2; }
+.cover svg { width: 22px; height: 22px; }
 .hand[data-out] { opacity: .4; }
 
 .controls { position: sticky; z-index: 3; bottom: 0; display: grid; align-content: end; min-height: 134px; margin: 0 -8px; padding: 6px 10px max(10px, env(safe-area-inset-bottom)); background: var(--shutter); }
+.watching { margin: 0 0 6px; text-align: center; font-weight: 700; }
 .start { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 .start > button { flex: 1 1 0; padding-inline: 8px; border-radius: 12px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -73,7 +78,7 @@
 .raises button:disabled { opacity: .4; }
 .raises small { font-size: .88rem; font-weight: 600; }
 .raises .allin { background: #7a4bc0; }
-.raises .allin[data-sure] { box-shadow: inset 0 0 0 3px #fff; }
+.ask { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .leave { display: none; }
 
 /* Short phones: the browser bars take a lot */
@@ -91,6 +96,7 @@
 }
 
 @media (max-width: 759px) { .controls:has(.start) { min-height: 0; } }
+@media (max-width: 374px) { .seat[data-place='0'] { width: calc(100% - 120px); } }
 @media (max-width: 359px) {
   .raises { gap: 5px; }
   .raises button, .actions > button { font-size: .86rem; }
@@ -110,8 +116,6 @@
   .total, .seat[data-mine] .total { font-size: 1rem; }
   .face { grid-area: 1 / 1 / 4 / 2; align-self: center; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #39425a; color: #fff; font: 700 1.2rem/1 var(--body); }
   .seat[data-turn] .face { background: var(--blue); }
-  .seat :global(.clock), .seat[data-mine] :global(.clock) { grid-area: auto; left: 34px; right: auto; top: auto; bottom: 6px; translate: none; min-width: 30px; padding: 2px 4px; border-radius: 12px; background: #0b0c10; font-size: .84rem; }
-  .seat[data-mine][data-turn] .box { padding-right: 10px; }
   .dealer { left: auto; right: -9px; top: auto; bottom: -9px; width: 27px; height: 27px; font-size: .95rem; }
   .seat[data-place='0'] { left: 50%; bottom: 0; translate: -50%; }
   .seat[data-place='1'] { left: 2%; bottom: 7%; }
@@ -131,7 +135,7 @@
   .seat:is([data-place='5'], [data-place='6'], [data-place='7']) .front { left: auto; right: calc(100% + 8px); }
   .seat[data-place='4'] .front, .table[data-seats='8'] .seat:is([data-place='3'], [data-place='5']) .front { flex-direction: row; gap: 8px; left: 50%; right: auto; top: calc(100% + 6px); translate: -50%; }
   .seat[data-place='0'] .front { left: calc(100% + 14px); }
-  .hole, .hole:not([data-seen]), .table:has(.winner) .seat[data-won] .hole { --w: clamp(34px, min(5.8dvh, 4.2 * var(--vw)), 48px); display: flex; gap: 0; margin: 0; }
+  .hole, .hole:not([data-seen]) { --w: clamp(34px, min(5.8dvh, 4.2 * var(--vw)), 48px); display: flex; gap: 0; margin: 0; }
   .hole > :first-child { transform: rotate(-4deg); margin-right: -9px; }
   .hole > :last-child { transform: rotate(4deg); }
   .hole[data-seen] { gap: 2px; }
@@ -140,8 +144,12 @@
 
   .middle { position: absolute; inset: calc(74px + 8.4dvh) 0 78px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: clamp(6px, 1.2dvh, 14px); }
   .board { --w: clamp(46px, min(8.2dvh, 6.2 * var(--vw)), 76px); gap: 8px; }
-  .hand { --w: clamp(60px, 9.4dvh, 96px); align-self: center; }
-  .winner { display: none; }
+  .cover { position: absolute; right: calc(50% + clamp(80px, 10.5%, 104px) + 12px); bottom: -68px; min-height: 56px; }
+  .own { position: relative; align-self: center; }
+  .own .made { position: absolute; z-index: 1; left: 50%; bottom: -8px; translate: -50%; max-width: none; }
+  .made { margin: 0; }
+  .hand { --w: clamp(60px, 9.4dvh, 96px); }
+  .seat[data-won] .hole[data-seen] { gap: 7px; margin: 3px; }
   .controls { position: static; align-content: center; width: min(100%, 780px); min-height: 150px; margin: 0 auto; padding: 0; }
   .actions { gap: 8px 14px; }
   .raises { gap: 14px; }
@@ -164,19 +172,17 @@
   .table { gap: 8px 6px; grid-template: 'p2 p3 p4 p5 p6' auto 'p1 pot pot pot p7' auto 'p1 board board board p7' auto 'me hand hand text text' auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
   .table::before { inset: 20px 14px 10px; border-width: 6px; border-radius: 80px; }
   .box, .seat[data-mine] .box { display: grid; grid-template-columns: minmax(0, 1fr); min-height: 0; padding: 3px 6px; border-radius: 8px; }
-  .seat[data-mine][data-turn] .box { padding-right: 6px; }
   .box b { font-size: .8rem; }
   .total, .seat[data-mine] .total { grid-area: auto; font-size: .84rem; }
   .box small { font-size: .74rem; }
-  .seat :global(.clock), .seat[data-mine] :global(.clock) { top: 3px; right: 5px; translate: none; font-size: .8rem; }
-  .hole, .table:has(.winner) .seat[data-won] .hole { --w: 26px; }
-  .hole[data-seen], .table:has(.winner) .seat[data-won] .hole { display: flex; margin-top: 2px; }
-  .winner { display: none; }
+  .hole { --w: 26px; }
+  .hole[data-seen] { display: flex; margin-top: 2px; }
   .bet { font-size: .76rem; bottom: -9px; }
   .pot p b { font-size: 1rem; }
   .pot p { flex-wrap: nowrap; line-height: 1.2; }
   .board { --w: 40px; gap: 4px; }
   .hand { --w: 50px; }
+  .cover { grid-area: hand; width: 44px; min-height: 44px; font-size: .74rem; }
   .text { align-self: center; font-size: .88rem; line-height: 1.25; }
   .controls { position: static; align-content: center; min-height: 0; margin: 0; padding: 0; }
   .raises { gap: 6px; }

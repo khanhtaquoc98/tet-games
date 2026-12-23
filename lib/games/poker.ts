@@ -2,7 +2,7 @@
 
 import { sound } from '../engine/audio.js';
 import { best, chance, CHIPS, divide, handName, shuffled } from '../engine/poker';
-import { state } from '../store';
+import { openDialog, state } from '../store';
 import type { Player } from '../types';
 import { Board, type BoardData } from './board';
 
@@ -23,6 +23,10 @@ export interface Gambler extends Player {
   hand: string;
   /** Chose to show cards nobody had to see. */
   shown?: boolean;
+  /** Chips handed out at the start of the tour. */
+  start: number;
+  /** The hand that took the last chip; 0 while still in. */
+  out: number;
 }
 interface Data extends BoardData<Gambler> {
   phase: 'idle' | 'bet' | 'deal' | 'show';
@@ -37,21 +41,25 @@ interface Data extends BoardData<Gambler> {
   /** Chips of people who left during the hand. */
   gone: number[];
   note: string;
+  /** A tour runs from the first deal until one player has every chip, or the host ends it. */
+  ended: boolean;
+  /** What people who left the tour had, so coming back brings no new chips. */
+  saved: Record<string, Pick<Gambler, 'chips' | 'start' | 'out'>>;
 }
 
-/** Everyone starts, and buys in again, with this much. */
+/** Everyone starts a tour with this much. */
 export const stack = () => state.room?.stack ?? 1000;
 let deck: number[] = []; // host only
 
 export const poker = new Board<Gambler, Data>({
   create: () => ({
     status: 'waiting', players: [], endsAt: 0, results: null, phase: 'idle', board: [], dealer: -1, turnId: null,
-    high: 0, minRaise: 0, hands: 0, open: false, gone: [], note: ''
+    high: 0, minRaise: 0, hands: 0, open: false, gone: [], note: '', ended: false, saved: {}
   }),
   seat(player, data) {
     const taken = new Set(data.players.map(p => p.seat));
     const seat = [0, 1, 2, 3, 4, 5, 6, 7].find(n => !taken.has(n))!;
-    return { ...player, seat, chips: stack(), cards: [], folded: false, acted: false, bet: 0, put: 0, last: '', net: null, hand: '' };
+    return { ...player, seat, chips: stack(), start: stack(), out: 0, ...(inTour(data) && data.saved[player.id]), cards: [], folded: false, acted: false, bet: 0, put: 0, last: '', net: null, hand: '' };
   },
   isOpen: () => true,
   act(player, action) {
@@ -59,6 +67,11 @@ export const poker = new Board<Gambler, Data>({
     if (action.t === 'start') {
       if (state.room?.hostId === player.id) deal();
       return;
+    }
+    if (action.t === 'end') {
+      if (state.room?.hostId !== player.id || !inTour(data) || data.phase !== 'show') return;
+      data.ended = true;
+      return poker.push();
     }
     if (action.t === 'show') {
       if (data.phase !== 'show' || !player.cards.length || isSeen(player)) return;
@@ -75,7 +88,9 @@ export const poker = new Board<Gambler, Data>({
   },
   left(player) {
     const { data } = poker;
-    if (data.status !== 'playing' || !player.cards.length) return;
+    if (inTour(data)) data.saved[player.id] = { chips: player.chips, start: player.start, out: player.out };
+    if (data.status !== 'playing') return checkTour();
+    if (!player.cards.length) return;
     data.gone.push(player.put);
     // While cards are being turned over the timer goes on by itself, unless only one is left
     if (alive().length < 2) finish();
@@ -92,6 +107,8 @@ export const poker = new Board<Gambler, Data>({
   },
   changed(before, after) {
     if (!before) return;
+    // Leave the last cards on the table for a moment, unless the host ended it between hands
+    if (after.ended && !before.ended) setTimeout(() => { if (poker.data.ended) showRanking(); }, before.phase === 'show' ? 0 : 4000);
     if (after.hands !== before.hands) sound.playShuffle();
     else if (after.board.length > before.board.length) sound.playCard();
     else if (after.phase === 'show' && before.phase !== 'show') {
@@ -100,6 +117,26 @@ export const poker = new Board<Gambler, Data>({
     else if (total(after) > total(before)) sound.playCoin();
   }
 });
+
+export const inTour = (data: Data) => data.hands > 0 && !data.ended;
+/** Has no chips left and nothing to win in this hand: watches until the tour is over. */
+export const isOut = (p: Gambler) => inTour(poker.data) && !p.chips && (poker.data.status !== 'playing' || !p.cards.length);
+
+/** Most chips first, then whoever lasted longest. */
+export function showRanking() {
+  const ahead = (a: Gambler, b: Gambler) => b.chips - a.chips || b.out - a.out;
+  const list = [...poker.data.players].sort(ahead);
+  state.results = list.map(p => ({
+    name: p.name,
+    rankName: `Hạng ${1 + list.filter(o => ahead(o, p) < 0).length}`,
+    metricText: p.chips ? `${p.chips.toLocaleString('vi-VN')} chip` : 'hết chip',
+    deltaCoins: p.chips - p.start,
+    totalRoomScore: p.roomScore,
+    details: []
+  }));
+  state.resultsAreHistory = false;
+  openDialog('results');
+}
 
 const inHand = () => poker.data.players.filter(p => p.cards.length);
 const alive = () => inHand().filter(p => !p.folded);
@@ -142,17 +179,20 @@ function pay(player: Gambler, amount: number) {
 function deal() {
   const { data } = poker;
   if (data.status === 'playing' || data.players.length < 2) return;
+  const isNew = !inTour(data);
+  if (isNew) Object.assign(data, { ended: false, saved: {} });
   poker.clearTimers();
   const small = state.room!.bet;
   data.players.forEach(p => {
-    // Out of chips: buy in again; roomScore keeps the loss. The first hand follows the latest room settings
-    if (p.chips < small * 2 || !data.hands) p.chips = stack();
-    Object.assign(p, { folded: false, acted: false, bet: 0, put: 0, last: '', net: null, hand: '', shown: false });
+    // A new tour follows the latest room settings
+    if (isNew) Object.assign(p, { chips: stack(), start: stack(), out: 0 });
+    Object.assign(p, { folded: false, acted: false, bet: 0, put: 0, last: '', net: null, hand: '', shown: false, cards: [] });
   });
+  const able = data.players.filter(p => p.chips > 0);
   deck = shuffled();
-  data.players.forEach(p => { p.cards = deck.splice(0, 2); });
-  data.dealer = after(data.dealer, data.players)[0].seat;
-  const order = after(data.dealer, data.players);
+  able.forEach(p => { p.cards = deck.splice(0, 2); });
+  data.dealer = after(data.dealer, able)[0].seat;
+  const order = after(data.dealer, able);
   // With two players the dealer posts the small blind and acts first
   const [sb, bb] = order.length === 2 ? [order[1], order[0]] : order;
   pay(sb, small);
@@ -216,7 +256,9 @@ function advance(seat: number) {
   poker.clearTimers();
   if (alive().length < 2) return finish();
   const able = alive().filter(p => p.chips > 0);
-  const next = after(seat, able).find(p => p.bet < data.high || (!p.acted && able.length > 1));
+  // The last one with chips only has to match what the others could really pay
+  const due = able.length > 1 ? data.high : Math.max(...alive().filter(p => p !== able[0]).map(p => p.bet));
+  const next = after(seat, able).find(p => p.bet < due || (!p.acted && able.length > 1));
   if (next) return giveTurn(next);
   data.phase = 'deal';
   data.turnId = null;
@@ -255,6 +297,7 @@ function finish() {
     p.roomScore += p.net;
     p.hand = isShowdown && scores[i] !== null ? handName(scores[i]!) : '';
     p.last = '';
+    if (!p.chips) p.out = data.hands;
   });
   const top = Math.max(...order.map(p => p.net!));
   const winners = order.filter(p => p.net === top && top > 0);
@@ -262,6 +305,14 @@ function finish() {
     ? `${winners.map(p => p.name).join(' và ')} ${isShowdown ? `thắng với ${winners[0].hand.toLowerCase()}` : 'thắng, mọi người đã bỏ bài'}`
     : 'Chia đều, không ai thắng';
   Object.assign(data, { status: 'finished', phase: 'show', turnId: null, open: isShowdown });
+  checkTour();
+}
+
+/** Over when one player has all the chips, or only bots still have some. */
+function checkTour() {
+  const { data } = poker;
+  const left = data.players.filter(p => p.chips > 0);
+  if (inTour(data) && (left.length < 2 || left.every(p => p.isBot))) data.ended = true;
 }
 
 function botMove(bot: Gambler) {

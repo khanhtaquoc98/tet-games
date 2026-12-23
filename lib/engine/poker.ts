@@ -51,16 +51,6 @@ export function best(cards: number[]): number {
   return pack(0, high.slice(0, 5));
 }
 
-/** The five cards that make the best hand. */
-export function bestFive(cards: number[]): number[] {
-  const goal = best(cards);
-  for (let a = 0; a < cards.length; a++) for (let b = a; b < cards.length; b++) {
-    const five = cards.filter((_, i) => i !== a && i !== b);
-    if (five.length === 5 && best(five) === goal) return five;
-  }
-  return cards.length === 5 ? cards : [];
-}
-
 /** Chip values. Every amount in a game is a multiple of the smallest. */
 export const CHIPS = [5, 10, 50, 100, 500, 1000, 5000];
 export const STACKS = [1000, 2000, 5000, 10000, 20000];

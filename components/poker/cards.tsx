@@ -13,11 +13,11 @@ export function Chip({ value, plain, level = 0 }: { value: number; plain?: boole
 export const Amount = ({ value }: { value: number }) => <span className={css.amount}>{n(value)}<Chip value={CHIPS[0]} plain /></span>;
 
 /** Drawn rather than pictured, so the corner stays readable at any size. As wide as `--w`. */
-export function Card({ card, five }: { card?: number; five?: number[] }) {
+export function Card({ card }: { card?: number }) {
   if (card === undefined) return <span className={css.back} />;
   const rank = rankOf(card);
   return (
-    <span className={css.card} data-red={suitOf(card) > 1 || undefined} data-use={five?.length ? (five.includes(card) ? 'yes' : 'no') : undefined} role="img" aria-label={cardName(card)}>
+    <span className={css.card} data-red={suitOf(card) > 1 || undefined} role="img" aria-label={cardName(card)}>
       <b>{{ 11: 'J', 12: 'Q', 13: 'K', 14: 'A' }[rank] ?? rank}</b><i>{'♠♣♦♥'[suitOf(card)]}{'\uFE0E'}</i>
     </span>
   );
