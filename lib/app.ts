@@ -15,7 +15,11 @@ const loaders: Record<GameType, () => Promise<GameModule>> = {
   tienlen: async () => (await import('./games/tienlen')).tienlen,
   binh: async () => (await import('./games/binh')).game,
   baucua: async () => (await import('./games/baucua')).game,
-  cangua: async () => (await import('./games/cangua')).game
+  cangua: async () => (await import('./games/cangua')).game,
+  oanquan: async () => (await import('./games/oanquan')).game,
+  caro: async () => (await import('./games/caro')).game,
+  cotuong: async () => (await import('./games/cotuong')).game,
+  covua: async () => (await import('./games/covua')).game
 };
 const loadGame = (type: GameType) => (loaders[type] ?? loaders.tienlen)();
 
@@ -62,7 +66,7 @@ export function start() {
   if (state.user) void realtime.connectLobby(state.user);
 
   // pagehide rather than beforeunload: iOS Safari never fires the latter
-  window.addEventListener('pagehide', sayGoodbye);
+  window.addEventListener('pagehide', () => sayGoodbye(true));
   // Restored from the back/forward cache after we announced leaving: enter again cleanly
   window.addEventListener('pageshow', e => { if (e.persisted) window.location.reload(); });
 }
@@ -270,16 +274,16 @@ function updateTrouble() {
 }
 
 /** Hand the room to someone else, or close it when nobody is left. */
-function sayGoodbye() {
+function sayGoodbye(mayReturn = false) {
   const { room, user, isHost } = state;
   if (!room || !user) return;
   if (isHost) {
-    const next = game?.players().find(p => !p.isBot && p.id !== user.id);
+    const next = game?.players().find(p => !p.isBot && !p.away && p.id !== user.id);
     realtime.unpublishRoom(room.id);
     if (!next) return realtime.send({ type: 'ROOM_CLOSED_BY_HOST' });
     realtime.send({ type: 'TRANSFER_HOST', newHostId: next.id, newHostName: next.name });
   }
-  realtime.send({ type: 'PLAYER_LEFT_ROOM', playerId: user.id, playerName: user.name });
+  realtime.send({ type: 'PLAYER_LEFT_ROOM', playerId: user.id, playerName: user.name, mayReturn });
 }
 
 export function leaveRoom() {
@@ -368,8 +372,10 @@ const shared: Record<string, (data: Message) => void> = {
   },
   CHECK_IN(data) {
     if (!state.isHost) return;
-    if (data.isTv) state.room!.tvId = data.playerId;
-    else if (data.player) game?.admit(data.player);
+    if (data.isTv) {
+      state.room!.tvId = data.playerId;
+      game?.tvArrived?.(data.playerId);
+    } else if (data.player) game?.admit(data.player);
     realtime.send({ type: 'CHECKED_IN', targetId: data.playerId, room: state.room });
   },
   CHECKED_IN(data) {
@@ -409,9 +415,9 @@ const shared: Record<string, (data: Message) => void> = {
     toast(state.isHost ? 'Bạn là chủ phòng mới' : `${data.newHostName} là chủ phòng mới`);
   },
   PLAYER_LEFT_ROOM(data) {
-    game?.playerLeft(data.playerId);
+    game?.playerLeft(data.playerId, data.mayReturn);
     publishRoom();
-    if (data.playerName) addChat('Phòng', `${data.playerName} đã rời phòng.`);
+    if (data.playerName) addChat('Phòng', `${data.playerName} ${data.mayReturn ? 'vừa mất kết nối' : 'đã rời phòng'}.`);
   },
   PLAYER_KICKED(data) {
     if (data.targetUserId === state.user?.id) {

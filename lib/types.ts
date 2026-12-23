@@ -1,4 +1,4 @@
-export type GameType = 'tienlen' | 'loto' | 'binh' | 'baucua' | 'cangua';
+export type GameType = 'tienlen' | 'loto' | 'binh' | 'baucua' | 'cangua' | 'oanquan' | 'caro' | 'cotuong' | 'covua';
 export type GameStatus = 'waiting' | 'playing' | 'finished';
 
 export interface User {
@@ -52,6 +52,8 @@ export interface Player {
   isHost: boolean;
   isBot: boolean;
   roomScore: number;
+  /** The page was closed or reloaded; the chair is kept for a moment. */
+  away?: boolean;
 }
 
 export interface LotoPlayer extends Player {
@@ -84,10 +86,13 @@ export interface GameModule {
   enterSynced(data: Message, options: { tv: boolean }): void;
   syncPayload(): Record<string, unknown>;
   players(): Player[];
-  playerLeft(id: string): void;
+  /** `mayReturn`: the page went away without pressing leave. */
+  playerLeft(id: string, mayReturn?: boolean): void;
   hostChanged(id: string): void;
   /** Host: make sure this player is in the game. */
   admit(player: Player): void;
+  /** Host: this device is the shared screen now, not a player. */
+  tvArrived?(id: string): void;
   reconnected?(): void;
   /** The button under the results: on to the next match. */
   next(): void;

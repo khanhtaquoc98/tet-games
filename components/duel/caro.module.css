@@ -1,0 +1,10 @@
+/* A page from a school notebook */
+.board { position: absolute; inset: 0; display: grid; grid-template: repeat(15, minmax(0, 1fr)) / repeat(15, minmax(0, 1fr)); gap: 1px; padding: 1px; background: #a9b8dc; box-shadow: 0 0 0 5px #fbfcff; }
+.board button { display: grid; place-items: center; min-width: 0; min-height: 0; padding: 0; border: 0; background: #fbfcff; }
+.board button:disabled { cursor: default; }
+.board svg { width: 88%; height: 88%; }
+.board button[data-last] { background: #fff0b8; }
+.board button[data-win] { background: var(--mai); }
+.board button[data-aim] { background: #dce7ff; outline: 2px solid #1b3fae; z-index: 1; }
+.board button[data-aim] svg { opacity: .55; }
+@media (hover: hover) { .board button:not(:disabled):hover { background: #e4ebfb; } }

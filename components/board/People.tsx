@@ -13,7 +13,7 @@ export function Person({ player, note, on }: { player: Player; note?: string; on
     >
       <b>{player.name}</b>
       <Score value={player.roomScore} />
-      {note && <small>{note}</small>}
+      {(player.away || note) && <small>{player.away ? 'Mất kết nối' : note}</small>}
     </button>
   );
 }

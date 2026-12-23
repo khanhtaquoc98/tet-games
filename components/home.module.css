@@ -9,7 +9,7 @@
 .game { display: grid; justify-items: start; align-content: start; gap: 2px; padding: 0; border: 0; background: none; text-align: left; color: var(--on-shutter-soft); }
 .game b { margin-top: 12px; color: var(--on-shutter); font-size: 1.2rem; line-height: 1.25; }
 .game:hover b { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 2px; }
-.ticket, .fan, .rows, .faces, .stables { width: 100%; aspect-ratio: 5 / 4; }
+.ticket, .fan, .rows, .faces, .stables, .court, .notebook, .generals, .chess { width: 100%; aspect-ratio: 5 / 4; }
 .ticket { display: grid; grid-template: repeat(3, 1fr) / repeat(6, 1fr); gap: 2px; padding: 2px; background: var(--ink); }
 .ticket :global(.cell) { aspect-ratio: auto; }
 .ticket i { background: var(--red); }
@@ -31,6 +31,21 @@
 .stables span { min-height: 0; padding: 7%; }
 .stables svg { width: 100%; height: 100%; min-height: 0; }
 
+.court { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); background: #6d7672; }
+.court i { display: grid; min-height: 0; border: 1.5px solid #f3f7f2; }
+.court svg { width: 100%; height: 100%; min-height: 0; }
+.notebook { display: grid; grid-template: repeat(4, minmax(0, 1fr)) / repeat(5, minmax(0, 1fr)); gap: 1px; padding: 1px; background: #a9b8dc; }
+.notebook i { display: grid; place-items: center; min-height: 0; background: #fbfcff; }
+.notebook svg { width: 80%; height: 80%; min-height: 0; }
+.generals { display: flex; justify-content: center; align-items: center; gap: 6%; background: #e3c48d; container-type: inline-size; }
+.generals i { display: grid; place-items: center; width: 40%; aspect-ratio: 1; border-radius: 50%; color: #1d1a17; background: radial-gradient(circle, #f6e6c2 0 56%, currentColor 57% 60%, #f6e6c2 61%); box-shadow: 0 3px 0 #b98b4c; font: 700 24cqw/1 'Kaiti SC', KaiTi, 'Songti SC', serif; }
+.generals i + i { color: #b3201a; }
+.chess { display: grid; grid-template: repeat(4, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); }
+.chess i { display: grid; place-items: center; min-height: 0; background: var(--paper); color: #38322c; }
+.chess i[data-dark] { background: #7ba6a0; }
+.chess i[data-white] { color: #fff; }
+.chess svg { width: 100%; height: 88%; min-height: 0; }
+
 .join { display: grid; grid-template-columns: auto minmax(0, 260px) auto; justify-content: start; align-items: center; gap: 12px 16px; margin-top: clamp(24px, 4vw, 44px); padding: 16px 0; border-block: 1.5px solid var(--shutter-line); }
 .join label { font-weight: 600; }
 
@@ -46,7 +61,10 @@
 .room i { align-self: stretch; display: grid; place-items: center; min-height: 72px; color: #fff; font: 400 1.6rem/1 var(--numeral); }
 .loto, .baucua { background: var(--red); }
 .tienlen, .binh { background: var(--ink); }
-.cangua { background: #1f6fb5; }
+.cangua, .caro { background: #1f6fb5; }
+.oanquan { background: #6d7672; }
+.cotuong { background: #8a5526; }
+.covua { background: var(--ink); }
 .room b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .room small { color: var(--ink-soft); font-size: .86rem; line-height: 1.35; display: block; }
 .count { text-align: right; }

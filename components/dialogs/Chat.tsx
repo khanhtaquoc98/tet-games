@@ -10,7 +10,11 @@ const SHOUTS = {
   tienlen: ['Chặt nè!', 'Đánh lẹ đi!', 'Thối heo rồi!', 'Hay quá!'],
   binh: ['Xếp lẹ đi!', 'Lủng rồi!', 'Bắt sập nè!', 'Hay quá!'],
   baucua: ['Mở bát đi!', 'Bầu ơi!', 'Trúng rồi!', 'Cái ăn hết!'],
-  cangua: ['Đổ lẹ đi!', 'Đá nè!', 'Sáu đi sáu!', 'Hay quá!']
+  cangua: ['Đổ lẹ đi!', 'Đá nè!', 'Sáu đi sáu!', 'Hay quá!'],
+  oanquan: ['Ăn quan nè!', 'Rải lẹ đi!', 'Hết quan rồi!', 'Hay quá!'],
+  caro: ['Chặn nè!', 'Đánh lẹ đi!', 'Thua chắc!', 'Hay quá!'],
+  cotuong: ['Chiếu tướng!', 'Đi lẹ đi!', 'Nước hay!', 'Hòa không?'],
+  covua: ['Chiếu!', 'Đi lẹ đi!', 'Nước hay!', 'Hòa không?']
 };
 
 export default function Chat() {

@@ -18,7 +18,7 @@ export default function Results() {
   };
 
   return (
-    <Sheet title={resultsAreHistory ? 'Kết quả ván trước' : `${winner.name} ${isLoto ? 'kinh!' : 'thắng!'}`}>
+    <Sheet title={resultsAreHistory ? 'Kết quả ván trước' : winner.rankName === 'Hòa' ? 'Ván hòa' : `${winner.name} ${isLoto ? 'kinh!' : 'thắng!'}`}>
       <ol style={{ display: 'grid' }}>
         {results.map((r, i) => (
           <li key={i} style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) auto', gap: '0 14px', padding: '12px 0', borderTop: i ? '1.5px solid var(--paper-edge)' : 0 }}>

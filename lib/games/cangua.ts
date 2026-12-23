@@ -31,10 +31,11 @@ export const cangua = new Board<Rider, Data>({
     return { ...player, color: [0, 2, 1, 3].find(c => !taken.has(c))!, horses: stable() };
   },
   isOpen: data => data.status !== 'playing',
+  standIn: action => (action.t === 'start' ? { id: state.room!.tvId } as Rider : null),
   act(player, action) {
     const { data } = cangua;
     if (action.t === 'start') {
-      if (state.room?.hostId === player.id) start();
+      if ([state.room?.hostId, state.room?.tvId].includes(player.id)) start();
       return;
     }
     if (data.status !== 'playing' || data.turnId !== player.id) return;
@@ -67,7 +68,14 @@ export const cangua = new Board<Rider, Data>({
 export const myMoves = (): Move[] => {
   const { data } = cangua;
   const me = cangua.me();
-  return me && data.phase === 'move' && data.turnId === me.id ? legalMoves(data.players, me.color, data.die) : [];
+  return me && data.turnId === me.id ? movesNow() : [];
+};
+
+/** What whoever is on turn can do with it. */
+export const movesNow = (): Move[] => {
+  const { data } = cangua;
+  const player = cangua.find(data.turnId);
+  return player && data.phase === 'move' ? legalMoves(data.players, player.color, data.die) : [];
 };
 
 function start() {

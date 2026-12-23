@@ -8,7 +8,7 @@ const body = Be_Vietnam_Pro({ weight: ['400', '600', '700'], subsets: ['latin', 
 
 export const metadata: Metadata = {
   title: 'Trò chơi Tết cho cả nhà',
-  description: 'Lô tô, tiến lên, binh, bầu cua, cờ cá ngựa. Quét mã QR là cả nhà vào chơi chung.'
+  description: 'Lô tô, tiến lên, binh, bầu cua, cá ngựa, ô ăn quan, caro, cờ tướng, cờ vua. Quét mã QR là cả nhà vào chơi chung.'
 };
 
 export const viewport: Viewport = { themeColor: '#0a5052', viewportFit: 'cover' };

@@ -1,0 +1,19 @@
+.board { position: absolute; inset: 0; container-type: inline-size; background: #e3c48d; color: #4a2d12; box-shadow: 0 0 0 3px #6b431c; }
+.lines { position: absolute; inset: 0; width: 100%; height: 100%; }
+.river { position: absolute; left: 17%; right: 17%; top: 45%; height: 10%; display: flex; justify-content: space-between; align-items: center; font: 500 6cqw/1 'Kaiti SC', KaiTi, 'Songti SC', 'Noto Serif SC', serif; opacity: .7; }
+.grid { position: absolute; inset: 0; display: grid; grid-template: repeat(10, minmax(0, 1fr)) / repeat(9, minmax(0, 1fr)); }
+.grid button { position: relative; display: grid; place-items: center; min-width: 0; padding: 0; border: 0; background: none; }
+.grid button:disabled { cursor: default; }
+/* A worn wooden disc with an engraved ring */
+.grid span {
+  display: grid; place-items: center; width: 90%; aspect-ratio: 1; border-radius: 50%; color: #1d1a17;
+  background: radial-gradient(circle, #f6e6c2 0 54%, currentColor 55% 58%, #f6e6c2 59%);
+  box-shadow: 0 .5cqw 0 #b98b4c, 0 .9cqw 1cqw rgb(0 0 0 / .4);
+  font: 700 6.200cqw/1 'Kaiti SC', KaiTi, 'Songti SC', 'Noto Serif SC', serif;
+}
+.grid span[data-red] { color: #b3201a; }
+.grid span[data-viet] { font: 700 2.750cqw/1 var(--body); letter-spacing: -.05em; background: radial-gradient(circle, #f6e6c2 0 62%, currentColor 63% 66%, #f6e6c2 67%); }
+.grid span[data-from] { transform: translateY(-8%) scale(1.1); outline: 3px solid #0e6a6b; }
+.grid span[data-check] { outline: 4px solid var(--red); }
+.grid button[data-last]::before { content: ''; position: absolute; inset: 1%; border: 2.5px dashed #0e6a6b; border-radius: 6px; }
+.grid button[data-to]::after { content: ''; position: absolute; inset: 35%; border-radius: 50%; background: #0e6a6b; box-shadow: 0 0 0 2px #f6e6c2; }

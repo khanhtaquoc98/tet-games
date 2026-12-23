@@ -24,12 +24,26 @@
 .horse:disabled { cursor: default; }
 .horse svg { width: 88%; height: 94%; filter: drop-shadow(0 2px 1px rgb(0 0 0 / .4)); }
 .horse svg path:first-child { stroke-width: 2.6; }
-.horse:not(:disabled) { z-index: 3; }
-.horse:not(:disabled)::before { content: ''; position: absolute; inset: -12%; border-radius: 50%; background: var(--mai); box-shadow: 0 0 0 2px var(--ink); animation: call .7s ease-in-out infinite alternate; }
+.horse[data-can] { z-index: 3; }
+.horse[data-can]::before { content: ''; position: absolute; inset: -12%; border-radius: 50%; background: var(--mai); box-shadow: 0 0 0 2px var(--ink); animation: call .7s ease-in-out infinite alternate; }
 /* Fingers are wider than a cell */
-.horse:not(:disabled)::after { content: ''; position: absolute; inset: -45%; }
-.horse:not(:disabled) svg { position: relative; }
+.horse[data-can]::after { content: ''; position: absolute; inset: -45%; }
+.horse[data-can] svg { position: relative; }
 @keyframes call { from { transform: scale(.88); } to { transform: scale(1.1); } }
+
+.horse em { position: absolute; right: 2%; bottom: 0; min-width: 1.25em; border-radius: 1em; background: #fff; color: var(--ink); font: 700 clamp(.6rem, 1.7vmin, 1.1rem)/1.25 var(--body); text-align: center; box-shadow: 0 0 0 1.5px var(--ink); }
+
+/* Phone next to a TV */
+.body[data-remote] { grid-template-columns: minmax(0, 520px); align-content: start; }
+.mine { width: 100%; padding: 14px 16px; border-radius: 6px; background: var(--side); color: #fff; }
+.mine > p { display: flex; justify-content: space-between; gap: 12px; font-size: 1.2rem; }
+.mine ul { display: grid; gap: 8px; margin-top: 12px; }
+.mine li { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 4px; background: rgb(255 255 255 / .92); color: var(--side); }
+.mine li span { color: var(--ink); }
+.mine svg { width: 28px; height: 31px; flex: none; }
+.body[data-remote] .panel { width: 100%; max-width: none; padding: 0; }
+.body[data-remote] .actions { grid-template-columns: minmax(0, 1fr); }
+.body[data-remote] .actions :global(.btn) { min-height: 64px; font-size: 1.15rem; }
 
 .panel { display: grid; gap: 16px; }
 .roll { display: flex; align-items: center; gap: 16px; }

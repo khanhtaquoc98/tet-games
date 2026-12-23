@@ -17,14 +17,22 @@ const load: Record<GameType, () => Promise<{ default: Screen }>> = {
   tienlen: () => import('./tienlen/CardTable'),
   binh: () => import('./binh/BinhRoom'),
   baucua: () => import('./baucua/BauCuaRoom'),
-  cangua: () => import('./cangua/CaNguaRoom')
+  cangua: () => import('./cangua/CaNguaRoom'),
+  oanquan: () => import('./duel/OAnQuanRoom'),
+  caro: () => import('./duel/CaroRoom'),
+  cotuong: () => import('./duel/CoTuongRoom'),
+  covua: () => import('./duel/CoVuaRoom')
 };
 const screens: Record<GameType, Screen> = {
   loto: dynamic(load.loto),
   tienlen: dynamic(load.tienlen),
   binh: dynamic(load.binh),
   baucua: dynamic(load.baucua),
-  cangua: dynamic(load.cangua)
+  cangua: dynamic(load.cangua),
+  oanquan: dynamic(load.oanquan),
+  caro: dynamic(load.caro),
+  cotuong: dynamic(load.cotuong),
+  covua: dynamic(load.covua)
 };
 
 const failures = {

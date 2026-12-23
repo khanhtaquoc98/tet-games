@@ -1,0 +1,9 @@
+.field { width: min(100cqw, 100cqh); }
+.field > div { width: 100%; min-width: 0; }
+.roll { display: flex; align-items: center; justify-content: center; gap: 1.6vw; }
+.roll > span { zoom: 1.35; }
+.roll :global(.clock) { font-size: 2.2em; }
+
+@media (max-width: 760px), (orientation: portrait) {
+  .field { width: min(100cqw, 70vh); }
+}

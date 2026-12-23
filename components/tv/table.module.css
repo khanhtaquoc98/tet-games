@@ -1,0 +1,25 @@
+/* Sized from the viewport: read from across a living room */
+.tv { height: 100dvh; min-height: 480px; display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 1fr) clamp(260px, 27vw, 560px); gap: 1.6vh 2.4vw; padding: 2.6vh 2.4vw 1.4vh; overflow: hidden; }
+.table { display: grid; place-items: center; min-width: 0; min-height: 0; container-type: size; }
+.side { display: flex; flex-direction: column; gap: 2.2vh; min-height: 0; overflow: hidden; }
+.invite { display: grid; gap: 1.2vh; justify-items: center; text-align: center; }
+.invite svg { width: min(100%, 34vh) !important; }
+.invite p { margin-top: .8vh; font-size: clamp(1rem, 1.35vw, 1.6rem); font-weight: 600; }
+.invite > div { display: grid; justify-items: center; }
+.status { display: grid; gap: 1vh; font-size: clamp(1.2rem, 1.9vw, 2.4rem); font-weight: 700; line-height: 1.25; text-align: center; justify-items: center; }
+.side :global(.people) { font-size: clamp(1rem, 1.2vw, 1.4rem); align-content: start; overflow: hidden; }
+
+.foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.foot > span { flex: 1; min-width: 120px; color: var(--on-shutter-soft); font-weight: 600; }
+.trouble { position: fixed; z-index: 20; inset: 0 0 auto; }
+
+@media (max-width: 760px), (orientation: portrait) {
+  .tv { height: auto; min-height: 100dvh; grid-template: auto / minmax(0, 1fr); overflow: visible; align-content: start; }
+  .table { container-type: inline-size; }
+  .side { overflow: visible; }
+  .invite { grid-template-columns: auto minmax(0, auto); align-items: center; justify-content: center; gap: 16px; }
+  .invite svg { width: 26vw !important; min-width: 110px; }
+  .foot { position: sticky; z-index: 10; bottom: 0; margin-inline: -2.4vw; padding: 10px 2.4vw max(10px, env(safe-area-inset-bottom)); background: var(--shutter-deep); }
+  .foot > span { flex-basis: 100%; }
+  .foot :global(.btn:not(.btn-main)) { background: var(--shutter); }
+}

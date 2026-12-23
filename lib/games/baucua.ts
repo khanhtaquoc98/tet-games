@@ -26,10 +26,12 @@ export const totalOf = (bets: number[]) => bets.reduce((a, b) => a + b, 0);
 export const baucua = new Board<Bettor, Data>({
   create: () => ({ status: 'waiting', players: [], endsAt: 0, results: null, phase: 'idle', bankerId: null, dice: null, round: 0 }),
   seat(player, data) {
-    data.bankerId ??= player.id;
+    // A person takes the bank over from a bot that sat down first
+    if (!data.bankerId || (!data.round && !player.isBot && data.players.find(p => p.id === data.bankerId)?.isBot)) data.bankerId = player.id;
     return { ...player, bets: noBets(), net: null };
   },
   isOpen: () => true,
+  standIn: (action): Bettor | null => (action.t === 'start' || action.t === 'open' ? baucua.find(baucua.data.bankerId) : null),
   act(player, action) {
     const { data } = baucua;
     const isBanker = player.id === data.bankerId;

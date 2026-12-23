@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { FACES } from '@/lib/engine/baucua';
 import { baucua, totalOf } from '@/lib/games/baucua';
@@ -7,27 +8,17 @@ import { openDialog, useApp } from '@/lib/store';
 import { Person } from '../board/People';
 import { Clock } from '../Clock';
 import { RoomBar, Score } from '../ui';
+import { Bowl, Face } from './parts';
 import css from './baucua.module.css';
 
-/* eslint-disable @next/next/no-img-element */
-const Face = ({ face }: { face: number }) => <img src={`/baucua/${FACES[face].id}.svg`} width={100} height={100} alt={FACES[face].name} draggable={false} />;
-
-function Bowl() {
-  const { phase, dice, round } = baucua.data;
-  return (
-    <div className={css.plate} role="img" aria-label={dice ? `Ra ${dice.map(d => FACES[d].name).join(', ')}` : 'Bát đang úp'}>
-      {dice && <div className={css.dice}>{dice.map((d, i) => <span key={i}><Face face={d} /></span>)}</div>}
-      <svg key={`${round}-${phase}`} className={css.bowl} data-phase={phase} viewBox="0 0 200 120" aria-hidden>
-        <path d="M10 112C10 50 45 12 100 12s90 38 90 100z" fill="#f4f1e6" stroke="#1d1a17" strokeWidth="4" />
-        <path d="M16 96c56 10 112 10 168 0" fill="none" stroke="#1f6fb5" strokeWidth="5" />
-        <path d="M64 58c10-14 24-14 36 0 12-14 26-14 36 0-10 12-24 12-36 0-12 12-26 12-36 0z" fill="none" stroke="#1f6fb5" strokeWidth="4" />
-        <rect x="76" y="3" width="48" height="12" rx="4" fill="#f4f1e6" stroke="#1d1a17" strokeWidth="4" />
-      </svg>
-    </div>
-  );
-}
+const BauCuaTv = dynamic(() => import('./BauCuaTv'));
 
 export default function BauCuaRoom({ onLeave }: { onLeave: () => void }) {
+  useApp();
+  return baucua.tv ? <BauCuaTv onLeave={onLeave} /> : <Table onLeave={onLeave} />;
+}
+
+function Table({ onLeave }: { onLeave: () => void }) {
   const { room, isHost } = useApp();
   const [chip, setChip] = useState(1);
   const { data } = baucua;
@@ -37,6 +28,7 @@ export default function BauCuaRoom({ onLeave }: { onLeave: () => void }) {
   const isBanker = !!me && me === banker;
   const canBet = phase === 'bet' && !!me && !isBanker;
   const unit = room!.bet;
+  const remote = baucua.isRemote(); // bowl and other people's chips are on the TV
   const someoneBet = players.some(p => totalOf(p.bets) > 0);
 
   const message = !me ? 'Bàn đã đủ người, bạn đang xem.'
@@ -50,12 +42,13 @@ export default function BauCuaRoom({ onLeave }: { onLeave: () => void }) {
         detail={`${unit} điểm mỗi thẻ nhỏ`} onLeave={onLeave}
         items={[
           isHost && phase !== 'bet' && { label: 'Cài đặt phòng', run: () => openDialog('settings') },
+          phase !== 'bet' && !room!.tvId && { label: 'Dùng máy này làm màn hình TV', run: () => baucua.toggleTv() },
           isHost && room!.allowBots && baucua.hasFreeSeat() && { label: 'Thêm bot', run: () => baucua.addBot() }
         ]}
       />
-      <div className={css.body}>
+      <div className={css.body} data-remote={remote || undefined}>
         <section className={css.stage}>
-          <Bowl />
+          {!remote && <Bowl />}
           <p className={css.message} role="status">{message}{endsAt > 0 && phase === 'bet' && <Clock key={endsAt} endsAt={endsAt} mine={canBet} />}</p>
         </section>
 
@@ -74,7 +67,7 @@ export default function BauCuaRoom({ onLeave }: { onLeave: () => void }) {
                   <Face face={i} />
                   <b>{face.name}{hits > 1 && ` ×${hits}`}</b>
                   {mine > 0 && <span className={css.chip}>{mine}</span>}
-                  {all > mine && <small>Cả bàn {all}</small>}
+                  {!remote && all > mine && <small>Cả bàn {all}</small>}
                 </button>
               </li>
             );
@@ -104,11 +97,11 @@ export default function BauCuaRoom({ onLeave }: { onLeave: () => void }) {
         </section>
 
         <section className="people" aria-label="Người chơi">
-          {players.map(p => (
+          {(remote ? [me!] : players).map(p => (
             <Person key={p.id} player={p} on={p === banker} note={p === banker ? 'Nhà cái' : p.net === null ? (totalOf(p.bets) ? `Đặt ${totalOf(p.bets)}` : 'Chưa đặt') : undefined} />
           ))}
         </section>
-        {phase === 'result' && (
+        {phase === 'result' && !remote && (
           <ul className={css.nets} aria-label="Kết quả ván này">
             {players.filter(p => p.net).map(p => <li key={p.id}>{p.name} <Score value={p.net!} delta /></li>)}
           </ul>

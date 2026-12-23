@@ -9,11 +9,16 @@ import { openDialog, useApp } from '@/lib/store';
 import type { GameType } from '@/lib/types';
 import { Gate } from './Gate';
 import { Horse } from './cangua/Horse';
+import { CaroMark } from './duel/CaroMark';
+import { ChessPiece } from './duel/ChessPiece';
+import { Pebbles } from './duel/Pebbles';
 import css from './home.module.css';
 
 const TICKET = [[0, 19, 0, 32, 0, 58], [6, 0, 25, 0, 41, 0], [0, 12, 0, 37, 0, 90]];
 const FAN = [51, 0, 1, 40];
 const ROWS = [[51, 38, 25], [0, 12, 11, 10, 9], [13, 26, 39, 1, 14]];
+const CARO = '.OX..OXO.XOX..X.O...';
+const CHESS = 'rqkb........PQKN';
 const FILTERS: [GameType | 'all', string][] = [['all', 'Tất cả'], ...GAME_TYPES.map((t): [GameType, string] => [t, GAMES[t].name])];
 const STATUS = { waiting: 'Đang chờ', playing: 'Đang chơi', finished: 'Vừa xong ván' };
 
@@ -37,6 +42,20 @@ function Picture({ type }: { type: GameType }) {
   if (type === 'baucua') return (
     <span className={css.faces} aria-hidden>
       {FACES.map(f => <img key={f.id} src={`/baucua/${f.id}.svg`} width={100} height={100} alt="" />)}
+    </span>
+  );
+  if (type === 'oanquan') return (
+    <span className={css.court} aria-hidden>
+      {[5, 5, 1, 0, 6, 5].map((n, i) => <i key={i}><Pebbles count={n} big={i === 2} /></i>)}
+    </span>
+  );
+  if (type === 'caro') return (
+    <span className={css.notebook} aria-hidden>{[...CARO].map((m, i) => <i key={i}>{m !== '.' && <CaroMark mark={m} />}</i>)}</span>
+  );
+  if (type === 'cotuong') return <span className={css.generals} aria-hidden><i>將</i><i>帥</i></span>;
+  if (type === 'covua') return (
+    <span className={css.chess} aria-hidden>
+      {[...CHESS].map((p, i) => <i key={i} data-dark={((i >> 2) + i) % 2 || undefined} data-white={p < 'a' || undefined}>{p !== '.' && <ChessPiece piece={p} />}</i>)}
     </span>
   );
   return (

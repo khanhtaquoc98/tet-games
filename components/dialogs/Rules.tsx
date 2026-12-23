@@ -41,7 +41,32 @@ const CANGUA = [
   ['Lên chuồng', 'Phải tới đúng ô cửa chuồng. Từ đó đổ mấy thì lên bậc mấy, rồi lên từng bậc: ở bậc 3 phải đổ 4.'],
   ['Thắng', 'Ai xếp đủ ngựa vào các bậc trong cùng trước thì thắng. 4 ngựa là bậc 6, 5, 4, 3. Mỗi người thua trả điểm một ván.']
 ];
-const RULES: Record<GameType, string[][]> = { loto: LOTO, tienlen: TIENLEN, binh: BINH, baucua: BAUCUA, cangua: CANGUA };
+const OANQUAN = [
+  ['Rải quân', 'Chọn một ô dân bên mình, rải từng viên qua trái hoặc phải. Rải hết mà ô kế còn dân thì bốc lên rải tiếp. Gặp ô quan thì dừng.'],
+  ['Ăn', 'Rải hết mà ô kế trống thì ăn ô liền sau đó. Sau nữa lại một ô trống rồi một ô có quân thì ăn tiếp. Hai ô trống liền nhau là mất lượt.'],
+  ['Quan non', 'Quan bằng 10 dân. Ô quan chưa đủ 5 dân thì chưa được ăn, trừ khi phòng cho phép.'],
+  ['Hết dân', 'Tới lượt mà 5 ô bên mình trống thì bỏ ra 5 dân đã ăn, rải mỗi ô một viên. Chưa có thì mượn, tính số âm.'],
+  ['Thắng', 'Hai ô quan bị ăn sạch thì hết ván, dân còn bên nào về bên đó. Ai nhiều hơn thì thắng.']
+];
+const CARO = [
+  ['Đánh', 'X đi trước. Mỗi lượt đánh một ô trống. Trên điện thoại bấm lần đầu để ngắm, bấm lần nữa để đánh.'],
+  ['Thắng', '5 quân liền nhau theo hàng ngang, dọc hoặc chéo.'],
+  ['Chặn hai đầu', '5 quân bị đối thủ chặn cả hai đầu thì không tính, trừ khi phòng chọn luật khác. Mép bàn không tính là chặn.']
+];
+const COTUONG = [
+  ['Đi trước', 'Đỏ đi trước. Hết ván thì đổi bên.'],
+  ['Cách đi', 'Xe đi thẳng. Pháo đi thẳng, ăn phải có một quân làm ngòi. Mã đi chữ nhật, bị cản chân thì không đi được. Tượng đi chéo 2 ô, không qua sông. Sĩ và tướng ở trong cung. Tốt qua sông mới được đi ngang.'],
+  ['Lộ mặt tướng', 'Hai tướng không được nhìn thẳng mặt nhau.'],
+  ['Thắng', 'Đối thủ bị chiếu bí hoặc hết nước đi. Đầu hàng, hết giờ hoặc rời bàn là thua.'],
+  ['Lặp lại', 'Chiếu mãi tới khi lặp lại thế cờ 3 lần thì bên chiếu thua. Lặp lại mà không chiếu thì hòa. 60 nước không ăn quân cũng hòa.']
+];
+const COVUA = [
+  ['Đi trước', 'Trắng đi trước. Hết ván thì đổi bên.'],
+  ['Nước đặc biệt', 'Có nhập thành (bấm vua đi 2 ô), bắt tốt qua đường và phong cấp.'],
+  ['Thắng', 'Chiếu hết vua. Đầu hàng, hết giờ hoặc rời bàn là thua.'],
+  ['Hòa', 'Hết nước đi mà không bị chiếu, lặp lại thế cờ 3 lần, 50 nước không ăn quân và không đi tốt, không đủ quân chiếu hết, hoặc hai bên đồng ý.']
+];
+const RULES: Record<GameType, string[][]> = { loto: LOTO, tienlen: TIENLEN, binh: BINH, baucua: BAUCUA, cangua: CANGUA, oanquan: OANQUAN, caro: CARO, cotuong: COTUONG, covua: COVUA };
 
 function List({ items }: { items: string[][] }) {
   return (

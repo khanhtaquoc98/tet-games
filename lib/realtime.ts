@@ -9,6 +9,41 @@ const ROOM_TTL = 2 * 60 * 60 * 1000;
 type Handler = (data: Message) => void;
 interface PresenceMeta { id: string; name: string; isHost: boolean; room?: Room }
 
+/** `again`: the server forgot it, so send even what has not changed. */
+type Announce = (key: string, meta: object, again?: boolean) => void;
+
+/**
+ * Supabase closes a channel for good after more than five presence updates in 30 seconds.
+ * Sends the first few at once, then only the latest one as soon as there is room again.
+ */
+function presenceOf(channel: RealtimeChannel): Announce {
+  const sent: number[] = [];
+  let last = '';
+  let next: [string, object] | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const flush = () => {
+    timer = null;
+    if (!next || channel.state !== 'joined') return;
+    const now = Date.now();
+    while (sent.length && now - sent[0] > 31000) sent.shift();
+    if (sent.length >= 4) {
+      timer = setTimeout(flush, sent[0] + 31050 - now);
+      return;
+    }
+    const [key, meta] = next;
+    next = null;
+    if (key === last) return;
+    last = key;
+    sent.push(now);
+    channel.track(meta as Record<string, unknown>).catch(() => {});
+  };
+  return (key, meta, again) => {
+    if (again) last = '';
+    next = [key, meta];
+    if (!timer) flush();
+  };
+}
+
 /**
  * Lobby discovery and room messages. Two transports carry the same messages: Supabase between
  * devices, BroadcastChannel between tabs of one browser. `mid` drops the copy that arrives second.
@@ -67,6 +102,11 @@ class Realtime {
 
   /* ---------------------------------------------------------------- lobby */
 
+  private announce: Announce | null = null;
+  private present: Announce | null = null;
+  /** Closed rooms: presence of a slow host may still mention them. */
+  private gone = new Set<string>();
+
   private storedRooms(): Record<string, RoomSummary> {
     try {
       const map = JSON.parse(localStorage.getItem(ROOMS_KEY) || '{}');
@@ -106,13 +146,15 @@ class Realtime {
     const lobby = (this.lobby = supabase.channel('lobby:global:v2', {
       config: { broadcast: { ack: false, self: false }, presence: { key: user.id } }
     }));
+    this.announce = presenceOf(lobby);
     lobby
       .on('presence', { event: 'sync' }, () => {
         const online = new Set<string>();
         Object.values(lobby.presenceState<{ hostedRoom?: RoomSummary }>()).flat().forEach(({ hostedRoom }) => {
           if (!hostedRoom?.id) return;
           online.add(hostedRoom.id);
-          this.rooms.set(hostedRoom.id, { ...hostedRoom, updatedAt: Date.now() });
+          // Broadcasts are newer than presence, which only changes with the room itself
+          if (!this.rooms.has(hostedRoom.id) && !this.gone.has(hostedRoom.id)) this.rooms.set(hostedRoom.id, { ...hostedRoom, updatedAt: Date.now() });
         });
         this.rooms.forEach((room, id) => {
           if (room.source === 'presence' && !online.has(id)) this.rooms.delete(id);
@@ -121,8 +163,12 @@ class Realtime {
       })
       .on('broadcast', { event: 'lobby-event' }, ({ payload }) => this.onLobbyMessage(payload as Message))
       .subscribe(status => {
+        if (status === 'CLOSED' && this.lobby === lobby) {
+          this.lobby = null;
+          setTimeout(() => { if (this.user) void this.connectLobby(this.user); }, 3000);
+        }
         if (status !== 'SUBSCRIBED') return;
-        this.trackLobby();
+        this.trackLobby(true);
         this.queryRooms();
       });
   }
@@ -131,10 +177,10 @@ class Realtime {
     this.sendLobby({ type: 'LOBBY_QUERY_ROOMS' });
   }
 
-  private trackLobby() {
+  private trackLobby(again = false) {
     if (!this.lobby || !this.user) return;
     const { id, name } = this.user;
-    this.lobby.track({ userId: id, name, hostedRoom: this.hosted }).catch(() => {});
+    this.announce?.(`${name} ${this.hosted?.id}`, { userId: id, name, hostedRoom: this.hosted }, again);
   }
 
   private sendLobby(payload: Message) {
@@ -148,6 +194,7 @@ class Realtime {
   private onLobbyMessage(data: Message) {
     if (data?.type === 'LOBBY_ROOM_UPSERT' && data.room?.id) {
       const room = { ...data.room, updatedAt: Date.now() } as RoomSummary;
+      this.gone.delete(room.id);
       this.rooms.set(room.id, room);
       this.storeRooms(map => { map[room.id] = room; });
       this.emitRooms();
@@ -160,6 +207,7 @@ class Realtime {
 
   publishRoom(summary: RoomSummary) {
     const room = (this.hosted = { ...summary, source: 'presence', updatedAt: Date.now() });
+    this.gone.delete(room.id);
     this.rooms.set(room.id, room);
     this.storeRooms(map => { map[room.id] = room; });
     this.trackLobby();
@@ -175,6 +223,7 @@ class Realtime {
   }
 
   forgetRoom(roomId: string) {
+    this.gone.add(roomId);
     this.rooms.delete(roomId);
     this.storeRooms(map => { delete map[roomId]; });
     this.emitRooms();
@@ -193,11 +242,16 @@ class Realtime {
       this.tabs.onmessage = ev => this.receive(ev.data);
     }
 
+    await this.openRoom(roomId, me.id, false);
+  }
+
+  private async openRoom(roomId: string, myId: string, again: boolean) {
     const supabase = await this.connect();
-    if (!supabase) return;
+    if (!supabase || this.roomId !== roomId) return;
     const channel = (this.channel = supabase.channel(`room:${roomId}`, {
-      config: { broadcast: { ack: true, self: false }, presence: { key: me.id } }
+      config: { broadcast: { ack: true, self: false }, presence: { key: myId } }
     }));
+    this.present = presenceOf(channel);
     channel
       .on('presence', { event: 'sync' }, () => {
         this.presence = Object.values(channel.presenceState<PresenceMeta>()).map(entries => entries[0]).filter(Boolean);
@@ -206,14 +260,16 @@ class Realtime {
       .on('broadcast', { event: 'game-event' }, ({ payload }) => this.receive(payload as Message));
 
     await new Promise<void>(resolve => {
-      let settled = false;
+      let settled = again;
       const settle = () => { settled = true; clearTimeout(timer); resolve(); };
       const timer = setTimeout(settle, 3200);
       channel.subscribe(status => {
         if (this.channel !== channel) return settle();
         this.isRoomOnline = status === 'SUBSCRIBED';
+        // The server ended it; the library only retries after errors
+        if (status === 'CLOSED') setTimeout(() => { if (this.channel === channel) void this.openRoom(roomId, myId, true); }, 2000);
         if (this.isRoomOnline) {
-          if (this.me) channel.track(this.me).catch(() => {});
+          this.trackMe(true);
           // Back after a dropped connection: messages sent meanwhile were lost
           if (settled) this.onReconnect();
         }
@@ -227,7 +283,11 @@ class Realtime {
   setHost(isHost: boolean, room: Room) {
     if (!this.me) return;
     this.me = { ...this.me, isHost, room: isHost ? room : undefined };
-    this.channel?.track(this.me).catch(() => {});
+    this.trackMe();
+  }
+
+  private trackMe(again = false) {
+    if (this.me) this.present?.(JSON.stringify(this.me), this.me, again);
   }
 
   updateMe(user: User) {
@@ -235,7 +295,7 @@ class Realtime {
     this.trackLobby();
     if (!this.me) return;
     this.me = { ...this.me, name: user.name };
-    this.channel?.track(this.me).catch(() => {});
+    this.trackMe();
     this.send({ type: 'LOCAL_PRESENCE_UPDATE', player: { id: user.id, name: user.name } });
   }
 

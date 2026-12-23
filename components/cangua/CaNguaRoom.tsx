@@ -1,76 +1,38 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { countHome, GATE, laneCells, placeOf, TRACK_CELLS, YARDS, type Move } from '@/lib/engine/cangua';
-import { cangua, COLORS, myMoves, type Rider } from '@/lib/games/cangua';
+import dynamic from 'next/dynamic';
+import { GATE, type Move } from '@/lib/engine/cangua';
+import { cangua, myMoves, type Rider } from '@/lib/games/cangua';
 import { openDialog, useApp } from '@/lib/store';
 import { Clock } from '../Clock';
 import { RoomBar, Score } from '../ui';
 import { Horse } from './Horse';
+import { describe, Die, Field } from './parts';
 import css from './cangua.module.css';
 
-const at = ([row, col]: [number, number]) => ({ gridArea: `${row + 1} / ${col + 1}` });
-const PIPS: Record<number, number[]> = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
-
-/** Walks cell by cell to where the game says it is; a kicked horse goes straight back. */
-function Piece({ color, horse, progress, onPick }: { color: number; horse: number; progress: number; onPick?: () => void }) {
-  const [shown, setShown] = useState(progress);
-  useEffect(() => {
-    if (shown === progress) return;
-    const isWalk = shown >= 0 && progress > shown;
-    // A horse that was kicked waits until the other one has arrived
-    const timer = setTimeout(() => setShown(isWalk ? shown + 1 : progress), isWalk ? 110 : progress < 0 ? 500 : 0);
-    return () => clearTimeout(timer);
-  }, [shown, progress]);
-  const [row, col] = placeOf(color, horse, shown);
-  return (
-    <button
-      type="button" className={css.horse} data-color={color} disabled={!onPick} onClick={onPick}
-      style={{ transform: `translate(${col * 100}%, ${row * 100}%)` }}
-      aria-label={`Ngựa ${horse + 1} màu ${COLORS[color].toLowerCase()}`}
-    >
-      <Horse />
-    </button>
-  );
-}
-
-function Die({ value, rolls }: { value: number; rolls: number }) {
-  return (
-    <span key={rolls} className={css.die} data-rolled={rolls > 0 || undefined} role="img" aria-label={`Xúc xắc ${value}`}>
-      {Array.from({ length: 9 }, (_, i) => <i key={i} data-on={PIPS[value].includes(i) || undefined} data-red={value === 1 || value === 4 || undefined} />)}
-    </span>
-  );
-}
-
-function Yard({ color, player }: { color: number; player?: Rider }) {
-  const { isHost, user } = useApp();
-  const { turnId, status } = cangua.data;
-  const [row, col] = YARDS[color];
-  return (
-    <button
-      type="button" className={css.yard} data-color={color} data-turn={(!!player && turnId === player.id) || undefined} data-empty={!player || undefined}
-      style={{ gridArea: `${row + 1} / ${col + 1} / span 6 / span 6` }}
-      disabled={!player || !isHost || player.id === user?.id} onClick={() => openDialog('person', player!.id)}
-    >
-      {player ? (
-        <span>
-          <b>{player.name}</b>
-          <small><Score value={player.roomScore} />{status === 'playing' && `, ${countHome(player.horses)}/${player.horses.length} về`}</small>
-        </span>
-      ) : <span>Trống</span>}
-    </button>
-  );
-}
-
-function describe(move: Move, from: number) {
-  if (move.kicks) return `Đá ngựa ${cangua.data.players.find(p => p.color === move.kicks!.color)?.name}`;
-  if (from === -1) return 'Ra quân';
-  if (move.to > GATE) return `Lên bậc ${move.to - GATE}`;
-  if (move.to === GATE) return 'Tới cửa chuồng';
-  return `Đi ${move.to - from}, còn ${GATE - move.to} ô`;
-}
+const CaNguaTv = dynamic(() => import('./CaNguaTv'));
 
 export default function CaNguaRoom({ onLeave }: { onLeave: () => void }) {
+  useApp();
+  return cangua.tv ? <CaNguaTv onLeave={onLeave} /> : <Table onLeave={onLeave} />;
+}
+
+const whereIs = (progress: number) =>
+  progress < 0 ? 'chưa ra quân' : progress > GATE ? `bậc ${progress - GATE} trong chuồng` : progress === GATE ? 'tới cửa chuồng' : `còn ${GATE - progress} ô tới cửa`;
+
+/** The board is on the TV: my horses in words, with the numbers they carry there. */
+function Mine({ me }: { me: Rider }) {
+  return (
+    <div className={css.mine} data-color={me.color}>
+      <p><b>{me.name}</b><Score value={me.roomScore} /></p>
+      <ul>
+        {me.horses.map((progress, i) => <li key={i}><Horse /><span><b>Ngựa {i + 1}</b> {whereIs(progress)}</span></li>)}
+      </ul>
+    </div>
+  );
+}
+
+function Table({ onLeave }: { onLeave: () => void }) {
   const { room, isHost, status } = useApp();
   const { data } = cangua;
   const { players, phase, turnId, die, rolls, note, endsAt } = data;
@@ -78,6 +40,7 @@ export default function CaNguaRoom({ onLeave }: { onLeave: () => void }) {
   const playing = status === 'playing';
   const turn = cangua.find(turnId);
   const mine = playing && !!me && turnId === me.id;
+  const remote = cangua.isRemote();
   const moves = myMoves();
   const pick = (move: Move) => cangua.act({ t: 'move', horse: move.horse });
 
@@ -89,21 +52,13 @@ export default function CaNguaRoom({ onLeave }: { onLeave: () => void }) {
     <main className={css.room}>
       <RoomBar
         detail={`${room!.bet} điểm mỗi ván`} onLeave={onLeave}
-        items={[isHost && !playing && { label: 'Cài đặt phòng', run: () => openDialog('settings') }]}
+        items={[
+          isHost && !playing && { label: 'Cài đặt phòng', run: () => openDialog('settings') },
+          !playing && !room!.tvId && { label: 'Dùng máy này làm màn hình TV', run: () => cangua.toggleTv() }
+        ]}
       />
-      <div className={css.body}>
-        <div className={css.board}>
-          <div className={css.grid}>
-            {[0, 1, 2, 3].map(color => <Yard key={color} color={color} player={players.find(p => p.color === color)} />)}
-            {TRACK_CELLS.map((cell, i) => <i key={i} className={css.cell} style={at(cell)} data-color={i % 14 === 0 ? i / 14 : i % 14 === 13 ? (Math.floor(i / 14) + 1) % 4 : undefined} data-start={i % 14 === 0 || undefined} />)}
-            {[0, 1, 2, 3].map(color => laneCells(color).map((cell, i) => <i key={`${color}-${i}`} className={`${css.cell} ${css.lane}`} style={at(cell)} data-color={color}>{i + 1}</i>))}
-            <i className={css.goal} style={at([7, 7])} />
-          </div>
-          {players.map(p => p.horses.map((progress, horse) => {
-            const move = p === me ? moves.find(m => m.horse === horse) : undefined;
-            return <Piece key={`${p.color}-${horse}`} color={p.color} horse={horse} progress={progress} onPick={move && (() => pick(move))} />;
-          }))}
-        </div>
+      <div className={css.body} data-remote={remote || undefined}>
+        {remote ? <Mine me={me!} /> : <Field onPick={pick} />}
 
         <section className={css.panel}>
           <div className={css.roll}>
@@ -116,7 +71,7 @@ export default function CaNguaRoom({ onLeave }: { onLeave: () => void }) {
             {!playing && isHost && room!.allowBots && cangua.hasFreeSeat() && <button type="button" className="btn btn-big" onClick={() => cangua.addBot()}>Thêm bot</button>}
             {mine && phase !== 'move' && <button type="button" className="btn btn-main btn-big" disabled={phase !== 'roll'} onClick={() => cangua.act({ t: 'roll' })}>Đổ xúc xắc</button>}
             {moves.map(move => (
-              <button key={move.horse} type="button" className="btn btn-main" onClick={() => pick(move)}>{describe(move, me!.horses[move.horse])}</button>
+              <button key={move.horse} type="button" className="btn btn-main" onClick={() => pick(move)}>{remote && `Ngựa ${move.horse + 1}: `}{describe(move, me!.horses[move.horse])}</button>
             ))}
             {playing && !me && <p>Ván đang chơi. Hết ván bạn sẽ được vào nếu còn chỗ.</p>}
           </div>

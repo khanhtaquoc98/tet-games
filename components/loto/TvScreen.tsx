@@ -1,10 +1,10 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useEffect } from 'react';
 import { inviteUrl } from '@/lib/app';
 import { callNext, setVoice, startMatch, table, togglePause, toggleTv } from '@/lib/games/loto';
 import { openDialog, state, useApp } from '@/lib/store';
+import { toggleFullscreen, useSpaceKey, useWakeLock } from '../tv/screen';
 import { CodeCells, Score, Trouble } from '../ui';
 import { HostControls } from './LotoRoom';
 import { Board, Recent } from './parts';
@@ -12,54 +12,19 @@ import css from './tv.module.css';
 
 const Qr = dynamic(() => import('../Qr'));
 
-const toggleFullscreen = () => {
-  if (document.fullscreenElement) void document.exitFullscreen();
-  else void document.documentElement.requestFullscreen?.().catch(() => {});
-};
-
-/** A sleeping TV can neither hear new players nor call numbers. */
-function useWakeLock() {
-  useEffect(() => {
-    let lock: WakeLockSentinel | null = null;
-    let gone = false;
-    const hold = async () => {
-      if (document.hidden) return;
-      try {
-        lock = await navigator.wakeLock.request('screen');
-        if (gone) void lock.release();
-      } catch {} // unsupported, or low battery
-    };
-    void hold();
-    document.addEventListener('visibilitychange', hold); // the browser drops the lock when hidden
-    return () => {
-      gone = true;
-      document.removeEventListener('visibilitychange', hold);
-      void lock?.release();
-    };
-  }, []);
-}
-
 /** Space starts, pauses and continues, so nobody has to aim a mouse at the TV. */
-function useSpaceKey() {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.code !== 'Space' || e.repeat || !state.isHost || state.dialog) return;
-      if ((e.target as HTMLElement).closest('button, input, a')) return; // Space already presses it
-      e.preventDefault();
-      if (state.status !== 'playing') startMatch();
-      else if (state.room!.drawInterval > 0) togglePause();
-      else callNext();
-    };
-    document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
-}
+const onSpace = () => {
+  if (!state.isHost) return;
+  if (state.status !== 'playing') startMatch();
+  else if (state.room!.drawInterval > 0) togglePause();
+  else callNext();
+};
 
 /** The room's shared screen: calls the numbers and says who is one number away. */
 export default function TvScreen({ onLeave }: { onLeave: () => void }) {
   const { room, isHost, status } = useApp();
   useWakeLock();
-  useSpaceKey();
+  useSpaceKey(onSpace);
   const playing = status === 'playing';
   const last = table.drawn.at(-1);
   return (
