@@ -20,11 +20,3 @@
 .chip[data-v='500'] { --c: #6b3fa0; }
 .chip[data-v='1000'] { --c: #b97700; }
 .chip[data-v='5000'] { --c: #7a4a2b; }
-
-.history { display: grid; gap: 8px; }
-.history li { --w: 24px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; padding: 10px; border-radius: 10px; background: rgb(127 127 140 / .16); font-size: .92rem; line-height: 1.35; }
-.history b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.history small { font-size: .84rem; opacity: .75; }
-.history .five { display: flex; gap: 3px; }
-.history .five .card { box-shadow: 0 0 0 1px rgb(0 0 0 / .2); }
-.history time { align-self: end; justify-self: end; font-size: .84rem; opacity: .75; }

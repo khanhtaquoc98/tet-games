@@ -1,7 +1,7 @@
 'use client';
 
 import { sound } from '../engine/audio.js';
-import { best, bestFive, chance, CHIPS, divide, handName, shuffled } from '../engine/poker';
+import { best, chance, CHIPS, divide, handName, shuffled } from '../engine/poker';
 import { state } from '../store';
 import type { Player } from '../types';
 import { Board, type BoardData } from './board';
@@ -37,8 +37,6 @@ interface Data extends BoardData<Gambler> {
   /** Chips of people who left during the hand. */
   gone: number[];
   note: string;
-  /** The latest hands: who won, the winning five if they were shown, and the pot. */
-  history: { id: number; winner: string; hand: string; five: number[]; pot: number; at: number }[];
 }
 
 /** Everyone starts, and buys in again, with this much. */
@@ -48,7 +46,7 @@ let deck: number[] = []; // host only
 export const poker = new Board<Gambler, Data>({
   create: () => ({
     status: 'waiting', players: [], endsAt: 0, results: null, phase: 'idle', board: [], dealer: -1, turnId: null,
-    high: 0, minRaise: 0, hands: 0, open: false, gone: [], note: '', history: []
+    high: 0, minRaise: 0, hands: 0, open: false, gone: [], note: ''
   }),
   seat(player, data) {
     const taken = new Set(data.players.map(p => p.seat));
@@ -263,10 +261,6 @@ function finish() {
   data.note = winners.length
     ? `${winners.map(p => p.name).join(' và ')} ${isShowdown ? `thắng với ${winners[0].hand.toLowerCase()}` : 'thắng, mọi người đã bỏ bài'}`
     : 'Chia đều, không ai thắng';
-  data.history = [...data.history, {
-    id: data.hands, winner: winners.map(p => p.name).join(', ') || 'Chia đều', hand: winners[0]?.hand ?? '',
-    five: isShowdown && winners.length ? bestFive([...winners[0].cards, ...data.board]) : [], pot: total(data), at: Date.now()
-  }].slice(-20);
   Object.assign(data, { status: 'finished', phase: 'show', turnId: null, open: isShowdown });
 }
 
