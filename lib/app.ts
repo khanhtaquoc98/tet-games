@@ -14,6 +14,7 @@ const loaders: Record<GameType, () => Promise<GameModule>> = {
   loto: async () => (await import('./games/loto')).loto,
   tienlen: async () => (await import('./games/tienlen')).tienlen,
   binh: async () => (await import('./games/binh')).game,
+  poker: async () => (await import('./games/poker')).game,
   baucua: async () => (await import('./games/baucua')).game,
   cangua: async () => (await import('./games/cangua')).game,
   oanquan: async () => (await import('./games/oanquan')).game,
@@ -40,14 +41,37 @@ function saveUser(user: User) {
   } catch {}
 }
 
+/**
+ * A link opened in a second tab finds the first tab's saved player. Two devices with one identity
+ * ignore each other, so the second tab becomes a new player with the same name.
+ */
+async function claimIdentity(user: User): Promise<User> {
+  if (typeof BroadcastChannel === 'undefined') return user;
+  const tabs = new BroadcastChannel('chat-heo-identity');
+  let taken = false;
+  tabs.onmessage = ev => { if (ev.data?.taken === user.id) taken = true; };
+  tabs.postMessage({ ask: user.id });
+  await new Promise(r => setTimeout(r, 120));
+  tabs.onmessage = ev => { if (ev.data?.ask && ev.data.ask === state.user?.id) tabs.postMessage({ taken: ev.data.ask }); };
+  return taken ? { ...user, id: newId() } : user;
+}
+
+const newId = () => `u_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+
 let started = false;
 
-export function start() {
+export async function start() {
   if (started) return;
   started = true;
   realtime.onRooms = rooms => { state.rooms = rooms; commit(); };
   realtime.onMessage = receive;
   realtime.onReconnect = refreshRoom;
+  realtime.stamp = () => (state.isHost && state.room ? { term: state.room.term ?? 0 } : {});
+  setInterval(watchHost, 2000);
+  setInterval(() => {
+    const beat = state.isHost && state.phase === 'joined' && realtime.presence.length > 1 && game?.beat?.();
+    if (beat) realtime.send(beat);
+  }, 4000);
   realtime.onPresence = () => {
     const known = new Set(game?.players().map(p => p.id));
     const isMissing = (id: string) => id !== state.user?.id && id !== state.room?.tvId && !known.has(id);
@@ -55,11 +79,20 @@ export function start() {
     updateTrouble();
   };
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshRoom(); });
+  let saved: User | null = null;
   for (const store of ['sessionStorage', 'localStorage'] as const) {
     try {
       const user = JSON.parse(window[store].getItem(SESSION_KEY) || 'null');
-      if (user?.id && user.name) { saveUser(user); break; }
+      if (user?.id && user.name) { saved = user; break; }
     } catch {}
+  }
+  const user = await claimIdentity(saved ?? { id: '' } as User);
+  if (saved) {
+    if (user.id === saved.id) saveUser(user);
+    else {
+      state.user = user;
+      try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(user)); } catch {}
+    }
   }
   state.ready = true;
   commit();
@@ -73,8 +106,7 @@ export function start() {
 
 export function login(username: string) {
   const name = cleanName(username);
-  const id = `u_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-  saveUser({ id, username: name, name, provider: 'guest', isAuthenticated: true });
+  saveUser({ id: newId(), username: name, name, provider: 'guest', isAuthenticated: true });
   commit();
   void realtime.connectLobby(state.user!);
 }
@@ -126,6 +158,7 @@ export function publishRoom() {
 
 function resetRoom() {
   stopCheckIn();
+  hostHeard();
   game?.reset();
   game = null;
   Object.assign(state, {
@@ -154,7 +187,8 @@ export function createRoom(gameType: GameType, config: RoomConfig, asTv: boolean
       gameType,
       hostId: user.id,
       hostName: user.name,
-      tvId: asTv ? user.id : null
+      tvId: asTv ? user.id : null,
+      term: 0
     };
     const [module] = await Promise.all([
       loadGame(gameType),
@@ -209,7 +243,9 @@ export function joinRoom(rawCode: string, tv = false) {
     }
 
     game = await loadGame(data.room.gameType);
+    if (!tv && game.isFull?.(data, user.id)) return turnAway();
     game.reset();
+    hostHeard();
     Object.assign(state, {
       room: data.room,
       isHost: data.room.hostId === user.id,
@@ -220,6 +256,14 @@ export function joinRoom(rawCode: string, tv = false) {
     checkIn();
     commit();
   });
+}
+
+/** The table has no chair for me. */
+function turnAway() {
+  resetRoom();
+  state.phase = 'full';
+  commit();
+  return realtime.leaveRoom();
 }
 
 let onSync: ((data: Message) => void) | null = null;
@@ -268,10 +312,66 @@ function refreshRoom() {
 
 function updateTrouble() {
   if (state.phase !== 'joined') return;
-  const trouble = realtime.isRoomOffline ? 'offline' : unanswered > 3 ? 'silent' : null;
+  const trouble = realtime.isRoomOffline ? 'offline' : unanswered > 3 || (!state.isHost && Date.now() - heardAt > 9000) ? 'silent' : null;
   if (trouble === state.trouble) return;
   state.trouble = trouble;
   commit();
+}
+
+/* ------------------------------------------------------------ when the host is gone */
+
+/** The host is heard at least every four seconds. After this long someone else takes the room. */
+const PATIENCE = 16000;
+let heardAt = Date.now();
+let watchedAt = Date.now();
+let taking = false;
+const hostHeard = () => { heardAt = Date.now(); };
+
+function watchHost() {
+  const now = Date.now();
+  // This device slept, or was off the network itself: that says nothing about the host
+  if (now - watchedAt > 6000 || realtime.isRoomOffline) heardAt = now;
+  watchedAt = now;
+  if (state.phase !== 'joined' || !state.room || !state.user || state.isHost) return;
+  updateTrouble();
+  const heirs = (game?.players() ?? []).filter(p => !p.isBot && !p.away && p.id !== state.room!.hostId).map(p => p.id);
+  if (state.room.tvId && state.room.tvId !== state.room.hostId) heirs.push(state.room.tvId);
+  const rank = heirs.indexOf(state.user.id);
+  // One after another, so the next in line steps in when the first one sleeps too
+  if (rank >= 0 && now - heardAt > PATIENCE + rank * 6000) void takeOver();
+}
+
+async function takeOver() {
+  if (taking) return;
+  taking = true;
+  const silentSince = heardAt;
+  const heard = await realtime.reaches().finally(() => { taking = false; });
+  const { room, user } = state;
+  if (!heard || heardAt !== silentSince || !room || !user || state.isHost) return;
+  const gone = room.hostName;
+  room.term = (room.term ?? 0) + 1;
+  realtime.send({ type: 'TRANSFER_HOST', term: room.term, newHostId: user.id, newHostName: user.name });
+  applyHost(user.id);
+  publishRoom();
+  toast(`${gone} mất kết nối nên bạn làm chủ phòng`);
+}
+
+/** Two devices may both think they are the host. The later term wins; returns false for the outdated one. */
+function heed(data: Message) {
+  const room = state.room!;
+  const term = room.term ?? 0;
+  if (data.type === 'TRANSFER_HOST') return data.term > term || (data.term === term && data.newHostId < room.hostId);
+  if (data.senderId === room.hostId) {
+    if (data.term > term) room.term = data.term;
+    return data.term >= term;
+  }
+  if (data.term > term || (data.term === term && data.senderId < room.hostId)) {
+    room.term = data.term;
+    applyHost(data.senderId);
+    return true;
+  }
+  if (state.isHost) callTheRoll(); // lets the outdated host know
+  return false;
 }
 
 /** Hand the room to someone else, or close it when nobody is left. */
@@ -282,7 +382,8 @@ function sayGoodbye(mayReturn = false) {
     const next = game?.players().find(p => !p.isBot && !p.away && p.id !== user.id);
     realtime.unpublishRoom(room.id);
     if (!next) return realtime.send({ type: 'ROOM_CLOSED_BY_HOST' });
-    realtime.send({ type: 'TRANSFER_HOST', newHostId: next.id, newHostName: next.name });
+    realtime.send({ type: 'TRANSFER_HOST', term: (room.term ?? 0) + 1, newHostId: next.id, newHostName: next.name });
+    state.isHost = false;
   }
   realtime.send({ type: 'PLAYER_LEFT_ROOM', playerId: user.id, playerName: user.name, mayReturn });
 }
@@ -327,15 +428,20 @@ export function setScore(playerId: string, newScore: number) {
 export function transferHost(player: Player) {
   if (!state.isHost || !state.room || player.isBot) return;
   realtime.unpublishRoom(state.room.id);
-  realtime.send({ type: 'TRANSFER_HOST', newHostId: player.id, newHostName: player.name });
+  state.room.term = (state.room.term ?? 0) + 1;
+  realtime.send({ type: 'TRANSFER_HOST', term: state.room.term, newHostId: player.id, newHostName: player.name });
   applyHost(player.id);
   toast(`${player.name} là chủ phòng mới`);
 }
 
 function applyHost(id: string) {
   if (!state.room) return;
+  const wasHost = state.isHost;
   state.room.hostId = id;
   state.isHost = state.user?.id === id;
+  state.room.hostName = game?.players().find(p => p.id === id)?.name ?? (state.isHost ? state.user!.name : state.room.hostName);
+  if (wasHost && !state.isHost) realtime.stopHosting();
+  hostHeard();
   game?.players().forEach(p => { p.isHost = p.id === id; });
   game?.hostChanged(id);
   realtime.setHost(state.isHost, state.room);
@@ -361,6 +467,11 @@ export const nextMatch = () => game?.next();
 function receive(data: Message) {
   if (data.type === 'TABLE_SYNC_REPLY' && onSync) return onSync(data);
   if (!state.room) return;
+  if (data.term !== undefined && !heed(data)) return;
+  if (data.senderId === state.room.hostId) {
+    hostHeard();
+    updateTrouble();
+  }
   const handler = shared[data.type] ?? game?.handlers[data.type];
   if (!handler) return;
   handler(data);
@@ -376,7 +487,9 @@ const shared: Record<string, (data: Message) => void> = {
     if (data.isTv) {
       state.room!.tvId = data.playerId;
       game?.tvArrived?.(data.playerId);
-    } else if (data.player) game?.admit(data.player);
+    } else if (data.player && game?.admit(data.player) === false) {
+      return realtime.send({ type: 'ROOM_FULL', targetId: data.playerId });
+    }
     realtime.send({ type: 'CHECKED_IN', targetId: data.playerId, room: state.room });
   },
   CHECKED_IN(data) {
@@ -395,6 +508,9 @@ const shared: Record<string, (data: Message) => void> = {
       ...game?.syncPayload()
     });
   },
+  ROOM_FULL(data) {
+    if (data.targetId === state.user?.id) void turnAway();
+  },
   ROOM_CLOSED_BY_HOST() {
     if (state.isHost) return;
     resetRoom();
@@ -411,6 +527,7 @@ const shared: Record<string, (data: Message) => void> = {
     sound.playCoin();
   },
   TRANSFER_HOST(data) {
+    state.room!.term = data.term;
     applyHost(data.newHostId);
     publishRoom();
     toast(state.isHost ? 'Bạn là chủ phòng mới' : `${data.newHostName} là chủ phòng mới`);

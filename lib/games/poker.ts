@@ -1,0 +1,274 @@
+'use client';
+
+import { sound } from '../engine/audio.js';
+import { best, chance, divide, handName, shuffled } from '../engine/poker';
+import { state } from '../store';
+import type { Player } from '../types';
+import { Board, type BoardData } from './board';
+
+export interface Gambler extends Player {
+  seat: number;
+  chips: number;
+  /** Two cards, or none while waiting for the next hand. */
+  cards: number[];
+  folded: boolean;
+  /** Has acted since the last full raise, so may only call or fold. */
+  acted: boolean;
+  /** Chips put in this round, and in the whole hand. */
+  bet: number;
+  put: number;
+  last: string;
+  /** Result of the hand that just ended. */
+  net: number | null;
+  hand: string;
+}
+interface Data extends BoardData<Gambler> {
+  phase: 'idle' | 'bet' | 'deal' | 'show';
+  board: number[];
+  dealer: number;
+  turnId: string | null;
+  high: number;
+  minRaise: number;
+  hands: number;
+  /** Cards face up: a showdown, or nobody can bet any more. */
+  open: boolean;
+  /** Chips of people who left during the hand. */
+  gone: number[];
+  note: string;
+}
+
+/** Everyone starts, and buys in again, with this many small blinds. */
+export const STACK = 200;
+let deck: number[] = []; // host only
+
+export const poker = new Board<Gambler, Data>({
+  create: () => ({
+    status: 'waiting', players: [], endsAt: 0, results: null, phase: 'idle', board: [], dealer: -1, turnId: null,
+    high: 0, minRaise: 0, hands: 0, open: false, gone: [], note: ''
+  }),
+  seat(player, data) {
+    const taken = new Set(data.players.map(p => p.seat));
+    const seat = [0, 1, 2, 3, 4, 5, 6, 7].find(n => !taken.has(n))!;
+    return { ...player, seat, chips: STACK * state.room!.bet, cards: [], folded: false, acted: false, bet: 0, put: 0, last: '', net: null, hand: '' };
+  },
+  isOpen: () => true,
+  act(player, action) {
+    const { data } = poker;
+    if (action.t === 'start') {
+      if (state.room?.hostId === player.id) deal();
+      return;
+    }
+    // `n` drops a tap that was meant for an earlier bet
+    if (data.phase !== 'bet' || data.turnId !== player.id || action.n !== data.high) return;
+    if (action.t === 'fold') fold(player);
+    else if (action.t === 'call') call(player);
+    else if (action.t !== 'raise' || !raise(player, Number(action.to))) return;
+    advance(player.seat);
+    poker.push();
+  },
+  left(player) {
+    const { data } = poker;
+    if (data.status !== 'playing' || !player.cards.length) return;
+    data.gone.push(player.put);
+    // While cards are being turned over the timer goes on by itself, unless only one is left
+    if (alive().length < 2) finish();
+    else if (data.turnId === player.id) advance(player.seat);
+  },
+  resume() {
+    const { data } = poker;
+    if (data.status !== 'playing') return;
+    // The deck was with the previous host
+    deck = shuffled([...data.board, ...data.players.flatMap(p => p.cards)]);
+    const player = poker.find(data.turnId);
+    if (data.phase === 'bet' && player) giveTurn(player);
+    else poker.later(1200, nextStreet);
+  },
+  changed(before, after) {
+    if (!before) return;
+    if (after.hands !== before.hands) sound.playShuffle();
+    else if (after.board.length > before.board.length) sound.playCard();
+    else if (after.phase === 'show' && before.phase !== 'show') {
+      if ((poker.me()?.net ?? 0) > 0) sound.playWin();
+    } else if (after.turnId === state.user?.id && before.turnId !== after.turnId) sound.playClick();
+    else if (total(after) > total(before)) sound.playCoin();
+  }
+});
+
+const inHand = () => poker.data.players.filter(p => p.cards.length);
+const alive = () => inHand().filter(p => !p.folded);
+export const total = (data: Pick<Data, 'players' | 'gone'>) =>
+  data.players.reduce((sum, p) => sum + p.put, 0) + data.gone.reduce((a, b) => a + b, 0);
+
+/** Players in seat order, beginning after `seat`. */
+function after(seat: number, list: Gambler[]) {
+  const sorted = [...list].sort((a, b) => a.seat - b.seat);
+  return [...sorted.filter(p => p.seat > seat), ...sorted.filter(p => p.seat <= seat)];
+}
+
+/** What I may do now. */
+export function choices() {
+  const { data } = poker;
+  const me = poker.me();
+  if (!me || data.phase !== 'bet' || data.turnId !== me.id) return null;
+  const most = me.bet + me.chips;
+  return {
+    call: Math.min(data.high - me.bet, me.chips),
+    canRaise: !me.acted && most > data.high,
+    least: Math.min(data.high + data.minRaise, most),
+    most
+  };
+}
+export const send = (t: 'fold' | 'call' | 'raise', to = 0) => poker.act({ t, to, n: poker.data.high });
+
+/* ---------------------------------------------------------------- host only */
+
+function pay(player: Gambler, amount: number) {
+  const paid = Math.min(amount, player.chips);
+  player.chips -= paid;
+  player.bet += paid;
+  player.put += paid;
+}
+
+function deal() {
+  const { data } = poker;
+  if (data.status === 'playing' || data.players.length < 2) return;
+  poker.clearTimers();
+  const small = state.room!.bet;
+  data.players.forEach(p => {
+    // Out of chips: buy in again. The points already show the loss
+    if (p.chips < small * 2) p.chips = STACK * small;
+    Object.assign(p, { folded: false, acted: false, bet: 0, put: 0, last: '', net: null, hand: '' });
+  });
+  deck = shuffled();
+  data.players.forEach(p => { p.cards = deck.splice(0, 2); });
+  data.dealer = after(data.dealer, data.players)[0].seat;
+  const order = after(data.dealer, data.players);
+  // With two players the dealer posts the small blind and acts first
+  const [sb, bb] = order.length === 2 ? [order[1], order[0]] : order;
+  pay(sb, small);
+  sb.last = 'Mù nhỏ';
+  pay(bb, small * 2);
+  bb.last = 'Mù lớn';
+  Object.assign(data, {
+    status: 'playing', phase: 'bet', board: [], high: small * 2, minRaise: small * 2, hands: data.hands + 1, open: false, gone: [], note: ''
+  });
+  advance(bb.seat);
+  poker.push();
+}
+
+function giveTurn(player: Gambler) {
+  const { data } = poker;
+  poker.clearTimers();
+  data.phase = 'bet';
+  data.turnId = player.id;
+  if (player.isBot) poker.later(900 + Math.random() * 900, () => { botMove(player); advance(player.seat); poker.push(); });
+  else poker.deadline(state.room?.turnTime ?? 30, () => {
+    if (data.high > player.bet) fold(player);
+    else call(player);
+    advance(player.seat);
+    poker.push();
+  }, 800);
+}
+
+function fold(player: Gambler) {
+  player.folded = true;
+  player.last = 'Bỏ bài';
+}
+
+function call(player: Gambler) {
+  const missing = poker.data.high - player.bet;
+  pay(player, missing);
+  player.acted = true;
+  player.last = !missing ? 'Xem' : player.chips ? 'Theo' : 'Tất tay';
+}
+
+function raise(player: Gambler, to: number) {
+  const { data } = poker;
+  const most = player.bet + player.chips;
+  if (!Number.isInteger(to) || player.acted || to <= data.high || to > most) return false;
+  const by = to - data.high;
+  if (by < data.minRaise && to < most) return false;
+  pay(player, to - player.bet);
+  player.last = player.chips ? `Tố ${to}` : 'Tất tay';
+  data.high = to;
+  // An all-in smaller than a full raise does not let those who already acted raise again
+  if (by >= data.minRaise) {
+    data.minRaise = by;
+    data.players.forEach(p => { p.acted = false; });
+  }
+  player.acted = true;
+  return true;
+}
+
+/** Someone has just acted: who is next, or on to the next cards. */
+function advance(seat: number) {
+  const { data } = poker;
+  poker.clearTimers();
+  if (alive().length < 2) return finish();
+  const able = alive().filter(p => p.chips > 0);
+  const next = after(seat, able).find(p => p.bet < data.high || (!p.acted && able.length > 1));
+  if (next) return giveTurn(next);
+  data.phase = 'deal';
+  data.turnId = null;
+  if (able.length < 2) data.open = true;
+  poker.later(data.open ? 1700 : 900, nextStreet);
+}
+
+function nextStreet() {
+  const { data } = poker;
+  if (data.board.length >= 5) {
+    finish();
+    return poker.push();
+  }
+  data.board = [...data.board, ...deck.splice(0, data.board.length ? 1 : 3)];
+  data.players.forEach(p => {
+    p.bet = 0;
+    p.acted = false;
+    if (!p.folded && p.chips) p.last = '';
+  });
+  data.high = 0;
+  data.minRaise = state.room!.bet * 2;
+  advance(data.dealer);
+  poker.push();
+}
+
+function finish() {
+  const { data } = poker;
+  poker.clearTimers();
+  const order = after(data.dealer, inHand());
+  const isShowdown = alive().length > 1;
+  const scores = order.map(p => (p.folded ? null : isShowdown ? best([...p.cards, ...data.board]) : 1));
+  const won = divide([...order.map((p, i) => ({ put: p.put, score: scores[i] })), ...data.gone.map(put => ({ put, score: null }))]);
+  order.forEach((p, i) => {
+    p.net = won[i] - p.put;
+    p.chips += won[i];
+    p.roomScore += p.net;
+    p.hand = isShowdown && scores[i] !== null ? handName(scores[i]!) : '';
+    p.last = '';
+  });
+  const top = Math.max(...order.map(p => p.net!));
+  const winners = order.filter(p => p.net === top && top > 0);
+  data.note = winners.length
+    ? `${winners.map(p => p.name).join(' và ')} ${isShowdown ? `thắng với ${winners[0].hand.toLowerCase()}` : 'thắng, mọi người đã bỏ bài'}`
+    : 'Chia đều, không ai thắng';
+  Object.assign(data, { status: 'finished', phase: 'show', turnId: null, open: isShowdown });
+}
+
+function botMove(bot: Gambler) {
+  const { data } = poker;
+  const pot = total(data);
+  const toCall = Math.min(data.high - bot.bet, bot.chips);
+  const win = chance(bot.cards, data.board, alive().length - 1);
+  const fair = 1 / alive().length;
+  const isBold = Math.random();
+  if (!bot.acted && (win > fair * 1.6 || (win > .8)) && isBold < .6 || (!bot.acted && !toCall && isBold < .08)) {
+    const wish = data.high + Math.max(data.minRaise, Math.round(pot * (win > .75 ? .8 : .5)));
+    if (raise(bot, Math.min(wish, bot.bet + bot.chips))) return;
+  }
+  // Worth paying when the chance to win beats the price, with some caution about big bets
+  const price = toCall / (pot + toCall);
+  if (!toCall || win > price + (toCall > bot.chips / 3 ? .08 : 0)) call(bot);
+  else fold(bot);
+}
+
+export const game = poker.module;

@@ -267,7 +267,7 @@ export class Board<P extends Player, D extends BoardData<P>> {
         return;
       }
       const player = this.find(id);
-      if (!player || !mayReturn || this.data.status !== 'playing') return this.remove(id);
+      if (!player || !mayReturn) return this.remove(id);
       if (state.isHost) this.keepChair(player);
     },
     hostChanged: () => {

@@ -38,7 +38,30 @@
 .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; max-width: 640px; margin: 0 auto; }
 .actions button { padding-inline: 6px; }
 
-@media (max-width: 640px) {
+/* A phone on its side: chairs left and right of the pile, so the hand and buttons stay on screen */
+@media (max-height: 500px) and (min-width: 520px) {
+  .room { min-height: 0; }
+  .table { grid-template: 1fr 1fr / auto minmax(0, 1fr) auto; gap: 6px 12px; padding: 6px max(12px, env(safe-area-inset-right)) 0 max(12px, env(safe-area-inset-left)); }
+  .seat { min-height: 44px; padding: 2px 10px; font-size: .86rem; line-height: 1.2; }
+  .seat[data-place='left'] { grid-area: 1 / 1; }
+  .seat[data-place='bottom'] { grid-area: 2 / 1; }
+  .seat[data-place='top'] { grid-area: 1 / 3; }
+  .seat[data-place='right'] { grid-area: 2 / 3; }
+  .seatText { grid-template-columns: auto auto; column-gap: 8px; }
+  .seatText b { grid-column: 1 / 3; }
+  .seat .bubble, .seat[data-place='top'] .bubble { top: 50%; bottom: auto; }
+  .middle { grid-area: 1 / 2 / 3 / 3; min-height: 0; padding: 4px; border-radius: 20px; }
+  .pile p { margin-bottom: 4px; font-size: .88rem; }
+  .pile span { width: 44px; }
+  .mine { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 0 max(12px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .hand { --w: 50px; grid-column: 1 / 3; width: 100%; padding-top: 12px; }
+  .hand button[aria-pressed='true'] { transform: translateY(-9px); }
+  .hint { margin: 0; text-align: left; font-size: .9rem; line-height: 1.25; }
+  .actions { gap: 6px; margin: 0; font-size: .9rem; }
+  .actions button { min-height: 40px; padding: 4px 10px; }
+}
+
+@media (max-width: 640px) and (min-height: 501px), (max-width: 519px) {
   .table { grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); gap: 8px; padding: 12px 10px; }
   .seat[data-place='top'] { grid-area: 1 / 1 / 2 / 3; }
   .seat[data-place='left'] { grid-area: 2 / 1; justify-self: start; }

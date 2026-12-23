@@ -16,6 +16,7 @@ const load: Record<GameType, () => Promise<{ default: Screen }>> = {
   loto: () => import('./loto/LotoRoom'),
   tienlen: () => import('./tienlen/CardTable'),
   binh: () => import('./binh/BinhRoom'),
+  poker: () => import('./poker/PokerRoom'),
   baucua: () => import('./baucua/BauCuaRoom'),
   cangua: () => import('./cangua/CaNguaRoom'),
   oanquan: () => import('./duel/OAnQuanRoom'),
@@ -27,6 +28,7 @@ const screens: Record<GameType, Screen> = {
   loto: dynamic(load.loto),
   tienlen: dynamic(load.tienlen),
   binh: dynamic(load.binh),
+  poker: dynamic(load.poker),
   baucua: dynamic(load.baucua),
   cangua: dynamic(load.cangua),
   oanquan: dynamic(load.oanquan),
@@ -38,6 +40,7 @@ const screens: Record<GameType, Screen> = {
 const failures = {
   offline: ['Không kết nối được máy chủ', 'Kiểm tra mạng rồi thử lại. Nếu vẫn không được, máy chủ của trò chơi đang tạm dừng.'],
   notfound: ['Không tìm thấy phòng này', 'Mã có thể sai, hoặc chủ phòng đã đóng bàn. Hỏi chủ phòng mã mới rồi thử lại.'],
+  full: ['Phòng đã đủ người', 'Chờ có người rời bàn rồi thử lại, hoặc nhờ chủ phòng tăng số người tối đa.'],
   silent: ['Chủ phòng chưa trả lời', 'Mở lại màn hình TV hoặc máy của chủ phòng, đừng để máy ngủ, rồi thử lại.']
 };
 
@@ -74,7 +77,7 @@ export function RoomGate({ code }: { code: string }) {
     const Room = screens[room.gameType] ?? screens.tienlen;
     return <Room onLeave={leave} />;
   }
-  if (phase === 'offline' || phase === 'notfound' || phase === 'silent') {
+  if (phase === 'offline' || phase === 'notfound' || phase === 'silent' || phase === 'full') {
     const [title, help] = failures[phase];
     return (
       <main className="center">

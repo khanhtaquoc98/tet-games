@@ -31,6 +31,14 @@ const BINH = [
   ['Binh lủng', 'Xếp sai thứ tự mạnh yếu thì thua cả 3 chi, tính như bị bắt sập.'],
   ['Tới trắng', 'Thắng ngay mỗi người: sảnh rồng đồng chất 26, sảnh rồng 13, đồng màu 10, năm đôi một sám 8, sáu đôi, ba thùng hoặc ba sảnh 6.']
 ];
+const POKER = [
+  ['Chia bài', 'Mỗi người 2 lá riêng. Giữa bàn lật 3 lá, rồi 1 lá, rồi 1 lá nữa. Ghép 5 lá mạnh nhất trong 7 lá.'],
+  ['Mù', 'Hai người ngồi sau người chia (D) đặt trước mù nhỏ và mù lớn. Chỗ chia chuyển một người sau mỗi ván.'],
+  ['Tới lượt', 'Bỏ bài, theo cho bằng mức cao nhất, hoặc tố thêm. Chưa ai đặt thì được xem miễn phí. Mức tố thêm ít nhất bằng lần tố trước.'],
+  ['Tất tay', 'Hết chip vẫn ở lại tới cuối, nhưng chỉ ăn phần hũ mà mình đã góp đủ.'],
+  ['Thứ tự', 'Mậu thầu, đôi, thú, sám, sảnh, thùng, cù lũ, tứ quý, thùng phá sảnh. A lớn nhất, và làm lá 1 trong sảnh A 2 3 4 5. Bằng nhau thì chia hũ.'],
+  ['Chip và điểm', 'Mỗi người có số chip bằng 200 mù nhỏ. Ăn thua bao nhiêu chip thì cộng trừ bấy nhiêu điểm. Hết chip thì ván sau được cấp lại, điểm đã thua vẫn giữ.']
+];
 const BAUCUA = [
   ['Đặt', 'Nhà cái lắc xong, mọi người đặt điểm vào nai, bầu, gà, cá, cua, tôm. Đặt nhiều ô cũng được.'],
   ['Mở bát', 'Có 3 hột. Ô của bạn ra 1 hột thì ăn 1 lần, 2 hột ăn 2 lần, 3 hột ăn 3 lần. Không ra thì mất điểm đã đặt.'],
@@ -68,7 +76,7 @@ const COVUA = [
   ['Thắng', 'Chiếu hết vua. Đầu hàng, hết giờ hoặc rời bàn là thua.'],
   ['Hòa', 'Hết nước đi mà không bị chiếu, lặp lại thế cờ 3 lần, 50 nước không ăn quân và không đi tốt, không đủ quân chiếu hết, hoặc hai bên đồng ý.']
 ];
-const RULES: Record<GameType, string[][]> = { loto: LOTO, tienlen: TIENLEN, binh: BINH, baucua: BAUCUA, cangua: CANGUA, oanquan: OANQUAN, caro: CARO, cotuong: COTUONG, covua: COVUA };
+const RULES: Record<GameType, string[][]> = { loto: LOTO, tienlen: TIENLEN, binh: BINH, poker: POKER, baucua: BAUCUA, cangua: CANGUA, oanquan: OANQUAN, caro: CARO, cotuong: COTUONG, covua: COVUA };
 
 function List({ items }: { items: string[][] }) {
   return (

@@ -1,4 +1,4 @@
-export type GameType = 'tienlen' | 'loto' | 'binh' | 'baucua' | 'cangua' | 'oanquan' | 'caro' | 'cotuong' | 'covua';
+export type GameType = 'tienlen' | 'loto' | 'binh' | 'poker' | 'baucua' | 'cangua' | 'oanquan' | 'caro' | 'cotuong' | 'covua';
 export type GameStatus = 'waiting' | 'playing' | 'finished';
 
 export interface User {
@@ -29,6 +29,8 @@ export interface Room extends RoomConfig {
   hostId: string;
   hostName: string;
   tvId: string | null;
+  /** Goes up each time the host changes, so a host that was away knows it was replaced. */
+  term?: number;
 }
 
 export interface RoomSummary {
@@ -91,7 +93,11 @@ export interface GameModule {
   playerLeft(id: string, mayReturn?: boolean): void;
   hostChanged(id: string): void;
   /** Host: make sure this player is in the game. */
-  admit(player: Player): void;
+  admit(player: Player): void | false;
+  /** No chair left for this newcomer, who cannot watch either. */
+  isFull?(data: Message, userId: string): boolean;
+  /** Host: sent every few seconds so others notice what they missed, or that the host is gone. */
+  beat?(): Message | null;
   /** Host: this device is the shared screen now, not a player. */
   tvArrived?(id: string): void;
   reconnected?(): void;

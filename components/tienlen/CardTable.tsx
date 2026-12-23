@@ -43,7 +43,7 @@ function SeatView({ index, place: side }: { index: number; place: string }) {
   const out = place >= 0 ? `Về ${PLACES[place]}` : frozen ? 'Cóng' : '';
   const passed = playing && (!!out || table.passed.has(index));
   const mine = index === table.mySeat;
-  const note = out || (playing ? (passed ? 'Bỏ lượt' : mine ? '' : `${seat.cardCount} lá`) : seat.isHost ? 'Chủ phòng' : seat.isReady ? 'Sẵn sàng' : 'Chưa sẵn sàng');
+  const note = out || (seat.away ? 'Mất kết nối' : '') || (playing ? (passed ? 'Bỏ lượt' : mine ? '' : `${seat.cardCount} lá`) : seat.isHost ? 'Chủ phòng' : seat.isReady ? 'Sẵn sàng' : 'Chưa sẵn sàng');
   return (
     <button
       type="button" className={css.seat} data-place={side} data-turn={turn || undefined} data-passed={passed || undefined}
@@ -81,7 +81,7 @@ function Middle() {
   if (!isHost) {
     return mySeat()?.isReady
       ? <p>Đã sẵn sàng. Chờ chủ phòng bắt đầu.</p>
-      : <button type="button" className="btn btn-main btn-big" onClick={setReady}>Sẵn sàng</button>;
+      : <button type="button" className="btn btn-main btn-big" onClick={() => setReady()}>Sẵn sàng</button>;
   }
   const blocker = startBlocker();
   const hasRoom = table.seats.slice(0, seatCount()).some(s => !s);

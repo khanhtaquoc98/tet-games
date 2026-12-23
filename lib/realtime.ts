@@ -54,6 +54,8 @@ class Realtime {
   onReconnect: () => void = () => {};
   /** Someone came or went, or the connection to the room changed. */
   onPresence: () => void = () => {};
+  /** Added to every room message. */
+  stamp: () => object = () => ({});
 
   /** The room channel is really subscribed, so other devices can reach it. */
   isRoomOnline = false;
@@ -215,6 +217,12 @@ class Realtime {
     this.emitRooms();
   }
 
+  /** Someone else lists the room now. */
+  stopHosting() {
+    this.hosted = null;
+    this.trackLobby();
+  }
+
   unpublishRoom(roomId: string) {
     this.hosted = null;
     this.sendLobby({ type: 'LOBBY_ROOM_REMOVED', roomId });
@@ -302,6 +310,7 @@ class Realtime {
   send(message: Message) {
     if (!this.roomId || !this.me) return;
     const payload = {
+      ...this.stamp(),
       ...message,
       roomId: this.roomId,
       senderId: this.me.id,
@@ -311,6 +320,13 @@ class Realtime {
     if (this.channel?.state === 'joined') {
       this.channel.send({ type: 'broadcast', event: 'game-event', payload }).catch(() => {});
     }
+  }
+
+  /** Does the server really hear this device? The socket can look open long after the network is gone. */
+  async reaches() {
+    if (!this.isConfigured) return true;
+    if (this.channel?.state !== 'joined') return false;
+    return (await this.channel.send({ type: 'broadcast', event: 'ping', payload: {} }).catch(() => 'error')) === 'ok';
   }
 
   private receive(payload: Message) {

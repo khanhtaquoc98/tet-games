@@ -6,6 +6,7 @@ import { LOTO_SHEETS, LotoTracker, createLotoPool, getSheetById } from '../engin
 import { publishRoom } from '../app';
 import { realtime } from '../realtime';
 import { addChat, commit, state, toast } from '../store';
+import { Chairs } from './chairs';
 import type { GameModule, LotoPlayer, MatchResult } from '../types';
 
 const tracker = new LotoTracker();
@@ -25,6 +26,8 @@ export const table = {
 };
 
 let pool: number[] = []; // host only
+const chairs = new Chairs();
+const hasSeat = (players: LotoPlayer[], max: number) => players.length < max;
 let matchId: string | null = null; // tells a missed match apart from a missed ball
 let syncRequestedAt = 0;
 let drawTimer: Timer = null;
@@ -136,6 +139,7 @@ function setUrl() {
 export function toggleTv() {
   if (state.status === 'playing') return toast('Đang quay số. Hết ván rồi hãy bật hoặc tắt TV.');
   if (table.tv) {
+    if (!hasSeat(table.players, state.room!.maxPlayers)) return toast('Phòng đã đủ người chơi, máy này chưa nhận vé được.');
     table.tv = false;
     state.room!.tvId = null;
     realtime.send({ type: 'LOTO_TV_MODE', playerId: state.user!.id, on: false });
@@ -383,6 +387,18 @@ export function backToPicking() {
   commit();
 }
 
+function keepChair(player: LotoPlayer) {
+  player.away = true;
+  if (!state.isHost) return;
+  chairs.keep(player.id, () => {
+    if (!state.isHost) return;
+    realtime.send({ type: 'PLAYER_LEFT_ROOM', playerId: player.id });
+    loto.playerLeft(player.id);
+    publishRoom();
+    commit();
+  });
+}
+
 function requestResync() {
   if (state.isHost || Date.now() - syncRequestedAt < 1500) return;
   syncRequestedAt = Date.now();
@@ -395,6 +411,7 @@ export const loto: GameModule = {
   next: backToPicking,
   reset() {
     stopTimers();
+    chairs.clear();
     sound.hush();
     pool = [];
     matchId = null;
@@ -410,17 +427,30 @@ export const loto: GameModule = {
     // Catching up inside the same match keeps the numbers the player already marked
     const isSameMatch = !!data.lotoMatchId && data.lotoMatchId === matchId;
     matchId = data.lotoMatchId ?? null;
+    table.paused = !!data.lotoPaused;
     table.players = data.lotoPlayers ?? [];
     setDrawn(data.lotoDrawnNumbers ?? []);
-    if (!isSameMatch) table.marked = new Set(savedMarks());
+    table.marked = new Set(isSameMatch ? [...table.marked].filter(isDrawn) : savedMarks());
     if (tv || table.tv) becomeTv();
     else if (!myPlayer()) addMe();
     if (table.autoMark) table.drawn.forEach(n => table.marked.add(n));
     refreshWaiting();
   },
-  syncPayload: () => ({ lotoPlayers: table.players, lotoDrawnNumbers: table.drawn, lotoMatchId: matchId }),
+  syncPayload: () => ({ lotoPlayers: table.players, lotoDrawnNumbers: table.drawn, lotoMatchId: matchId, lotoPaused: table.paused, lotoResults: state.status === 'finished' ? state.results : null }),
+  isFull: (data, id) => {
+    const players = (data.lotoPlayers ?? []) as LotoPlayer[];
+    return !hasSeat(players, data.room.maxPlayers) && !players.some(p => p.id === id);
+  },
+  beat: () => ({ type: 'LOTO_BEAT', status: state.status, matchId, seq: table.drawn.length, paused: table.paused }),
   players: () => table.players,
   admit(player) {
+    const seated = table.players.find(p => p.id === player.id);
+    if (!seated && !hasSeat(table.players, state.room!.maxPlayers)) {
+      sendRoster();
+      return false;
+    }
+    if (seated) delete seated.away;
+    chairs.back(player.id);
     loto.handlers.LOTO_PLAYER_JOINED({ type: 'LOTO_PLAYER_JOINED', player });
     // The ticket may have been swapped while the host could not hear it
     const known = table.players.find(p => p.id === player.id)!;
@@ -429,12 +459,18 @@ export const loto: GameModule = {
     if (state.status !== 'playing' && !taken) known.sheetIds = wanted;
     sendRoster();
   },
-  playerLeft(id) {
+  playerLeft(id, mayReturn) {
+    const player = table.players.find(p => p.id === id);
+    if (player && mayReturn) return keepChair(player);
+    chairs.back(id);
     table.players = table.players.filter(p => p.id !== id);
     if (state.room?.tvId === id) state.room.tvId = null; // phones get the full screen back
   },
   hostChanged() {
-    if (!state.isHost || state.status !== 'playing') return;
+    chairs.clear();
+    if (!state.isHost) return stopTimers();
+    table.players.filter(p => p.away).forEach(keepChair);
+    if (state.status !== 'playing') return;
     // The remaining balls lived on the previous host: carry on with the undrawn numbers
     pool = createLotoPool().filter((n: number) => !isDrawn(n));
     scheduleDraws();
@@ -444,12 +480,26 @@ export const loto: GameModule = {
     TABLE_SYNC_REPLY(data) {
       if (state.isHost || !syncRequestedAt || data.targetId !== state.user?.id) return;
       syncRequestedAt = 0;
+      const wasPlaying = state.status === 'playing';
       Object.assign(state.room!, data.room);
       state.status = data.gameStatus;
+      const missedTheEnd = wasPlaying && data.gameStatus === 'finished' && data.lotoResults;
       loto.enterSynced(data, { tv: false });
+      if (missedTheEnd) finish(data.lotoResults[0].name, data.lotoResults);
+    },
+    LOTO_BEAT(data) {
+      if (state.isHost) return;
+      table.paused = data.paused;
+      const playing = state.status === 'playing';
+      // Going back to choosing tickets is everyone's own button, so only a running match has to agree
+      if (data.status === 'playing' ? !playing || data.matchId !== matchId || data.seq !== table.drawn.length : playing) requestResync();
     },
     LOTO_PLAYER_JOINED({ player }) {
       if (table.players.some(p => p.id === player.id)) return;
+      if (state.isHost && !hasSeat(table.players, state.room!.maxPlayers)) {
+        sendRoster();
+        return realtime.send({ type: 'ROOM_FULL', targetId: player.id });
+      }
       if (state.isHost) {
         // Two people arriving together may both have grabbed the first free ticket
         const taken = table.players.some(p => p.sheetIds.includes(player.sheetIds[0]));

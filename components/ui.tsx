@@ -61,7 +61,7 @@ export function Trouble() {
   if (!trouble) return null;
   return (
     <p className="trouble" role="status">
-      {trouble === 'offline' ? 'Mất kết nối, đang nối lại' : 'Chủ phòng chưa trả lời. Kiểm tra màn hình TV hoặc máy của chủ phòng.'}
+      {trouble === 'offline' ? 'Mất kết nối, đang nối lại' : 'Chủ phòng chưa trả lời. Chờ chút, nếu lâu quá người khác sẽ lên thay.'}
     </p>
   );
 }

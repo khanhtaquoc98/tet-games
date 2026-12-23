@@ -9,6 +9,7 @@ import { COUNT_CARDS, penaltyStake, score } from '../engine/tienlen-score';
 import { publishRoom } from '../app';
 import { realtime } from '../realtime';
 import { addChat, commit, state, toast } from '../store';
+import { Chairs } from './chairs';
 import type { GameModule, MatchResult, Message, Seat } from '../types';
 
 export interface Card {
@@ -44,7 +45,13 @@ export const table = {
   bubbles: {} as Record<number, { id: number; text: string; loud: boolean }>
 };
 
-let hands: Card[][] = [[], [], [], []]; // host only: what everyone still holds
+let hands: Card[][] = [[], [], [], []]; // what everyone still holds, so any device can take over as host
+/** Every play and pass counts one step. The host repeats where the match stands, so a device that missed a step catches up. */
+let dealId = '';
+let step = 0;
+let steppedAt = 0;
+let lastResults: MatchResult[] | null = null;
+const chairs = new Chairs();
 let isFirstTrick = true;
 let lastWinnerId: string | null = null;
 let turnTimer: Timer = null;
@@ -151,11 +158,11 @@ export function addBot(index = table.seats.findIndex((s, i) => !s && i < seatCou
   commit();
 }
 
-export function setReady() {
+export function setReady(loud = true) {
   const me = mySeat();
   if (!me) return;
   me.isReady = true;
-  sound.playClick();
+  if (loud) sound.playClick();
   realtime.send({ type: 'PLAYER_READY_STATUS', seatIndex: table.mySeat, isReady: true });
   commit();
 }
@@ -214,7 +221,8 @@ function deal() {
     reason = `${nameOf(first)} giữ lá nhỏ nhất (${lowest.name}) nên đánh trước`;
   }
 
-  realtime.send({ type: 'DEAL_HANDS', hands: hands.map(plain), startingTurn: first, startingReason: reason, isFirstTrickOfGame: isFirstTrick });
+  dealId = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+  realtime.send({ type: 'DEAL_HANDS', dealId, hands: hands.map(plain), startingTurn: first, startingReason: reason, isFirstTrickOfGame: isFirstTrick });
   begin(first, reason);
   publishRoom();
 
@@ -232,6 +240,8 @@ function begin(first: number, reason: string) {
   state.status = 'playing';
   state.dialog = null;
   clearTable();
+  step = 0;
+  steppedAt = Date.now();
   table.dealing = null;
   table.hand = isWatching() ? [] : sortCards(hands[table.mySeat], table.sortBySuit) as Card[];
   table.seats.forEach((s, i) => { if (s) s.cardCount = hands[i].length; });
@@ -241,12 +251,15 @@ function begin(first: number, reason: string) {
 
 /* ---------------------------------------------------------------------- turns */
 
-function setTurn(seat: number) {
+/** Each device plays for its owner when the time is up. The host steps in when that device does not. */
+const GRACE = 2500;
+
+function setTurn(seat: number, left = (state.room?.turnTime ?? 20) * 1000) {
   table.turn = seat;
   if (turnTimer) clearTimeout(turnTimer);
-  const seconds = state.room?.turnTime ?? 20;
-  table.turnEndsAt = seconds > 0 ? Date.now() + seconds * 1000 : 0;
-  if (seconds > 0) turnTimer = setTimeout(onTimeout, seconds * 1000);
+  table.turnEndsAt = left > 0 ? Date.now() + left : 0;
+  if (left > 0 && seat === table.mySeat) turnTimer = setTimeout(onTimeout, left);
+  else if (left > 0 && state.isHost) turnTimer = setTimeout(() => playFor(seat), left + GRACE);
   if (state.isHost && table.seats[seat]?.isBot) later(1100 + Math.random() * 700, () => botTurn(seat));
 }
 
@@ -259,32 +272,43 @@ function onTimeout() {
   play();
 }
 
+/** Host: the player is asleep or offline. Pass, or lead with the lowest card. */
+function playFor(seat: number) {
+  if (!state.isHost || state.status !== 'playing' || table.turn !== seat) return;
+  const lowest = (sortCards(hands[seat]) as Card[])[0];
+  if (table.trick) sendPass(seat);
+  else if (lowest) sendPlay(seat, [lowest]);
+  commit();
+}
+
+function sendPlay(seat: number, cards: Card[]) {
+  realtime.send({ type: 'PLAY_CARDS', seatIndex: seat, cards: plain(cards), step });
+  applyPlay(seat, cards);
+}
+
+function sendPass(seat: number) {
+  realtime.send({ type: 'PASS_TURN', seatIndex: seat, step });
+  applyPass(seat);
+}
+
 function botTurn(seat: number) {
   if (!state.isHost || state.status !== 'playing' || table.turn !== seat) return;
   const cards = botDecidePlay(hands[seat] as never, table.trick, isFirstTrick) as Card[] | null;
-  if (!cards?.length) {
-    realtime.send({ type: 'PASS_TURN', seatIndex: seat });
-    return applyPass(seat);
-  }
-  realtime.send({ type: 'PLAY_CARDS', seatIndex: seat, cards: plain(cards) });
-  applyPlay(seat, cards);
+  if (cards?.length) sendPlay(seat, cards);
+  else sendPass(seat);
 }
 
 export function play() {
   if (!isMyTurn() || !selection().ok) return;
   const cards = table.hand.filter(c => table.selected.has(c.id));
-  table.hand = table.hand.filter(c => !table.selected.has(c.id));
-  table.selected = new Set();
-  realtime.send({ type: 'PLAY_CARDS', seatIndex: table.mySeat, cards: plain(cards) });
-  applyPlay(table.mySeat, cards);
+  sendPlay(table.mySeat, cards);
   commit();
 }
 
 export function pass() {
   if (!isMyTurn() || !table.trick) return;
   table.selected = new Set();
-  realtime.send({ type: 'PASS_TURN', seatIndex: table.mySeat });
-  applyPass(table.mySeat);
+  sendPass(table.mySeat);
   commit();
 }
 
@@ -292,6 +316,8 @@ export function pass() {
 function applyPlay(seat: number, cards: Card[]) {
   const combo = identify(cards);
   const player = table.seats[seat];
+  step++;
+  steppedAt = Date.now();
   sound.playCard();
   if (table.trick && beats(combo, table.trick).isChop) {
     const amount = getChopAmount(table.trick, penaltyStake(state.room?.mode ?? '', state.room?.bet ?? 1));
@@ -307,6 +333,10 @@ function applyPlay(seat: number, cards: Card[]) {
   isFirstTrick = false;
   const played = new Set(cards.map(c => c.id));
   hands[seat] = hands[seat].filter(c => !played.has(c.id));
+  if (seat === table.mySeat) {
+    table.hand = table.hand.filter(c => !played.has(c.id));
+    table.selected = new Set();
+  }
   if (player) player.cardCount = Math.max(0, player.cardCount - cards.length);
 
   if (player?.cardCount === 0) {
@@ -332,6 +362,8 @@ function endSoon() {
 }
 
 function applyPass(seat: number) {
+  step++;
+  steppedAt = Date.now();
   sound.playPass();
   table.passed.add(seat);
   bubble(seat, 'Bỏ lượt');
@@ -392,10 +424,107 @@ function finish(winnerId: string, results: MatchResult[]) {
   stopTimers();
   state.status = 'finished';
   lastWinnerId = winnerId;
+  lastResults = results;
   clearTable();
   table.seats.forEach(s => { if (s) Object.assign(s, { cardCount: 0, isReady: s.isBot }); });
   sound.playWin();
   Object.assign(state, { results, resultsAreHistory: false, dialog: { name: 'results' } });
+}
+
+/* --------------------------------------------------------------- catching up */
+
+const snapshot = () => ({
+  dealId, step, status: state.status, seats: table.seats, turnIndex: table.turn,
+  left: table.turnEndsAt ? Math.max(1, table.turnEndsAt - Date.now()) : 0,
+  trick: table.trick && { cards: plain(table.trick.cards), playerIndex: table.trick.playerIndex },
+  passedSeats: [...table.passed], done: table.done, frozen: [...table.frozen],
+  hands: state.status === 'playing' ? hands.map(plain) : [],
+  isFirstTrick, lastWinnerId,
+  results: state.status === 'finished' ? lastResults : null
+});
+type Snapshot = ReturnType<typeof snapshot>;
+
+const sendState = () => { if (!table.dealing) realtime.send({ type: 'TIENLEN_STATE', ...snapshot() }); };
+
+const outline = (s: Pick<Snapshot, 'dealId' | 'status' | 'step' | 'turnIndex' | 'seats'>) =>
+  JSON.stringify([s.dealId, s.status, s.step, s.turnIndex, s.seats.map(x => x && [x.id, x.cardCount])]);
+
+/** Takes the host's match over as it stands. */
+function load(s: Snapshot) {
+  stopTimers();
+  const picked = table.selected;
+  const isSameDeal = s.dealId === dealId;
+  if (state.dialog?.name === 'results') state.dialog = null;
+  clearTable();
+  ({ dealId, step, isFirstTrick, lastWinnerId } = s);
+  steppedAt = Date.now();
+  state.status = 'playing';
+  table.dealing = null;
+  table.seats = s.seats;
+  table.mySeat = s.seats.findIndex(x => x?.id === state.user!.id);
+  hands = (s.hands as Card[][]).map(h => h.map(makeCard));
+  table.hand = isWatching() ? [] : sortCards(hands[table.mySeat], table.sortBySuit) as Card[];
+  if (isSameDeal) table.selected = new Set(table.hand.filter(c => picked.has(c.id)).map(c => c.id));
+  table.passed = new Set(s.passedSeats);
+  table.done = s.done;
+  table.frozen = new Set(s.frozen);
+  if (s.trick) {
+    const cards = (s.trick.cards as Card[]).map(makeCard);
+    table.trick = table.pile = { ...identify(cards), cards, playerIndex: s.trick.playerIndex };
+  }
+  setTurn(s.turnIndex, s.left);
+}
+
+/** The host said where things stand. */
+function compare(s: Snapshot) {
+  if (state.isHost) return;
+  // A step made here a moment ago may still be on its way to the host
+  const justStepped = Date.now() - steppedAt < 3000;
+  if (s.status === 'playing') {
+    if (outline(s) !== outline({ ...snapshot(), status: state.status })) {
+      if (s.dealId === dealId && s.step < step && justStepped) return;
+      return load(s);
+    }
+    s.seats.forEach((theirs, i) => { if (theirs) Object.assign(table.seats[i]!, { roomScore: theirs.roomScore, away: theirs.away }); });
+    return;
+  }
+  if (state.status === 'playing') {
+    if (justStepped && !s.results) return;
+    table.seats = s.seats;
+    if (s.results && s.dealId === dealId) return finish(s.lastWinnerId!, s.results);
+    stopTimers();
+    clearTable();
+    state.status = s.status;
+    return;
+  }
+  if (table.dealing) return;
+  const wasReady = mySeat()?.isReady;
+  const at = s.seats.findIndex(x => x?.id === state.user!.id);
+  if (at < 0 && !isWatching()) return; // my chair is not known yet; checking in sorts that out
+  table.seats = s.seats;
+  table.mySeat = at;
+  if (wasReady && !mySeat()!.isReady) setReady(false);
+}
+
+/** Is this the step that comes next? If not, the host's next report puts it right. */
+function isNext(data: Message) {
+  if (state.status !== 'playing') return false;
+  if (data.step === step && data.seatIndex === table.turn) return true;
+  if (state.isHost) sendState();
+  return false;
+}
+
+function keepChair(seat: Seat) {
+  seat.away = true;
+  if (state.status !== 'playing') seat.isReady = false;
+  if (!state.isHost) return;
+  chairs.keep(seat.id, () => {
+    if (!state.isHost) return;
+    realtime.send({ type: 'PLAYER_LEFT_ROOM', playerId: seat.id });
+    tienlen.playerLeft(seat.id);
+    publishRoom();
+    commit();
+  });
 }
 
 /* ----------------------------------------------------------------------- hand */
@@ -431,38 +560,35 @@ export const tienlen: GameModule = {
     hands = [[], [], [], []];
     isFirstTrick = true;
     lastWinnerId = null;
+    lastResults = null;
+    dealId = '';
+    step = 0;
+    chairs.clear();
     Object.assign(table, { seats: [null, null, null, null], mySeat: 0, turn: 0, dealing: null, bubbles: {} });
   },
   initHost() {
     table.seats[0] = meAsSeat();
   },
   enterSynced(data) {
-    table.seats = data.seats ?? [null, null, null, null];
-    table.turn = data.turnIndex ?? 0;
-    table.passed = new Set(data.passedSeats ?? []);
-    table.done = data.done ?? [];
-    table.frozen = new Set(data.frozen ?? []);
-    if (data.trick) {
-      const cards = (data.trick.cards as Card[]).map(makeCard);
-      table.trick = table.pile = { ...identify(cards), cards, playerIndex: data.trick.playerIndex };
-    }
+    const s = data as unknown as Snapshot;
+    if (s.status === 'playing') load(s);
+    table.seats = s.seats;
+    lastWinnerId = s.lastWinnerId;
     table.mySeat = table.seats.findIndex(s => s?.id === state.user!.id);
     if (table.mySeat < 0 && state.status !== 'playing') {
       const free = table.seats.findIndex((s, i) => !s && i < seatCount());
       if (free >= 0) takeSeat(free);
     }
-    addChat('Phòng', isWatching() ? 'Bàn đang chơi hoặc đã đủ người, bạn đang xem.' : 'Bạn đã ngồi vào bàn. Bấm Sẵn sàng khi muốn chơi.');
+    addChat('Phòng', isWatching() ? 'Bàn đang chơi hoặc đã đủ người, bạn đang xem.' : state.status === 'playing' ? 'Bạn đã trở lại ván đang chơi.' : 'Bạn đã ngồi vào bàn. Bấm Sẵn sàng khi muốn chơi.');
   },
-  syncPayload: () => ({
-    seats: table.seats,
-    turnIndex: table.turn,
-    passedSeats: [...table.passed],
-    done: table.done,
-    frozen: [...table.frozen],
-    trick: table.trick && { cards: plain(table.trick.cards), playerIndex: table.trick.playerIndex }
-  }),
+  syncPayload: snapshot,
+  beat: () => (table.dealing ? null : { type: 'TIENLEN_STATE', ...snapshot() }),
   players: () => table.seats.filter(Boolean) as Seat[],
   admit(player) {
+    const seated = table.seats.find(s => s?.id === player.id);
+    if (seated) delete seated.away;
+    chairs.back(player.id);
+    if (seated && state.status === 'playing') return sendState();
     if (state.status === 'playing' || table.dealing) return; // watching until the next match
     if (!table.seats.some(s => s?.id === player.id)) {
       const free = table.seats.findIndex((s, i) => !s && i < seatCount());
@@ -471,9 +597,11 @@ export const tienlen: GameModule = {
     }
     sendSeats();
   },
-  playerLeft(id) {
+  playerLeft(id, mayReturn) {
     const index = table.seats.findIndex(s => s?.id === id);
     if (index < 0) return;
+    if (mayReturn) return keepChair(table.seats[index]!);
+    chairs.back(id);
     table.seats[index] = null;
     if (state.status !== 'playing') return;
     table.done = table.done.filter(i => i !== index);
@@ -487,9 +615,13 @@ export const tienlen: GameModule = {
   hostChanged() {
     const me = mySeat();
     if (state.isHost && me) me.isReady = true;
-    if (state.isHost && state.status === 'playing' && isOver()) return settle();
-    // The new host now plays for the bots
-    if (state.isHost && state.status === 'playing' && table.seats[table.turn]?.isBot) setTurn(table.turn);
+    chairs.clear();
+    if (!state.isHost) return;
+    table.seats.forEach(s => { if (s?.away) keepChair(s); });
+    if (state.status !== 'playing') return;
+    if (isOver()) return settle();
+    // The new host now plays for the bots and watches the clock
+    setTurn(table.turn);
   },
   handlers: {
     SEATS_SYNC(data) {
@@ -515,19 +647,28 @@ export const tienlen: GameModule = {
       const seat = table.seats[data.seatIndex];
       if (seat) seat.isReady = data.isReady;
     },
-    START_SHUFFLE: shuffle,
+    START_SHUFFLE() { if (!state.isHost) shuffle(); },
+    TIENLEN_STATE: data => compare(data as unknown as Snapshot),
     DEAL_HANDS(data) {
       if (state.isHost) return;
       stopTimers();
       hands = (data.hands as Card[][]).map(h => h.map(makeCard));
       isFirstTrick = data.isFirstTrickOfGame;
+      dealId = data.dealId;
       begin(data.startingTurn, data.startingReason);
     },
     PLAY_CARDS(data) {
-      if (state.status === 'playing') applyPlay(data.seatIndex, (data.cards as Card[]).map(makeCard));
+      const cards = (data.cards as Card[]).map(makeCard);
+      if (!isNext(data)) return;
+      if (state.isHost) {
+        // The host's table counts: only cards this player holds, and only when they beat the ones on the table
+        const held = new Set(hands[data.seatIndex].map(c => c.id));
+        if (!cards.every(c => held.has(c.id)) || !beats(identify(cards), table.trick).canBeat) return sendState();
+      }
+      applyPlay(data.seatIndex, cards);
     },
     PASS_TURN(data) {
-      if (state.status === 'playing') applyPass(data.seatIndex);
+      if (isNext(data)) applyPass(data.seatIndex);
     },
     MATCH_FINISHED(data) {
       if (state.isHost) return;

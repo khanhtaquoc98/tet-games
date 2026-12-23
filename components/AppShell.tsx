@@ -21,7 +21,7 @@ const dialogs = {
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { dialog, toast } = useApp();
-  useEffect(start, []);
+  useEffect(() => { void start(); }, []);
   const Dialog = dialog && dialogs[dialog.name];
   return (
     <>

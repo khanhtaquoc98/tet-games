@@ -34,6 +34,11 @@ export const GAMES: Record<GameType, GameInfo> = {
     seats: [2, 3, 4], defaultSeats: 4, per: 'chi', mark: '13',
     turn: { label: 'Thời gian xếp bài', seconds: [45, 60, 90, 120, 0], default: 90 }
   },
+  poker: {
+    name: 'Poker', prefix: 'POKER', blurb: '2 đến 8 người, Texas Hold’em',
+    seats: [2, 4, 6, 8], defaultSeats: 8, per: 'mù nhỏ', mark: 'A♠',
+    turn: { label: 'Thời gian mỗi lượt', seconds: [15, 30, 60, 0], default: 30 }
+  },
   baucua: {
     name: 'Bầu cua', prefix: 'BAU', blurb: 'Đến 12 người, có bàn chung trên TV',
     seats: [4, 8, 12], defaultSeats: 8, per: 'thẻ nhỏ', mark: '3',

@@ -60,7 +60,7 @@
 .room { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; align-items: center; gap: 14px; width: 100%; padding: 0 14px 0 0; border: 0; border-radius: 4px; background: var(--paper); color: var(--ink); text-align: left; overflow: hidden; }
 .room i { align-self: stretch; display: grid; place-items: center; min-height: 72px; color: #fff; font: 400 1.6rem/1 var(--numeral); }
 .loto, .baucua { background: var(--red); }
-.tienlen, .binh { background: var(--ink); }
+.tienlen, .binh, .poker { background: var(--ink); }
 .cangua, .caro { background: #1f6fb5; }
 .oanquan { background: #6d7672; }
 .cotuong { background: #8a5526; }
