@@ -49,6 +49,8 @@ interface Data extends BoardData<Gambler> {
 
 /** Everyone starts a tour with this much. */
 export const stack = () => state.room?.stack ?? 1000;
+/** Seconds between two hands unless the room says otherwise. */
+export const NEXT_HAND = 120;
 let deck: number[] = []; // host only
 
 export const poker = new Board<Gambler, Data>({
@@ -71,6 +73,7 @@ export const poker = new Board<Gambler, Data>({
     if (action.t === 'end') {
       if (state.room?.hostId !== player.id || !inTour(data) || data.phase !== 'show') return;
       data.ended = true;
+      poker.clearTimers();
       return poker.push();
     }
     if (action.t === 'show') {
@@ -98,7 +101,7 @@ export const poker = new Board<Gambler, Data>({
   },
   resume() {
     const { data } = poker;
-    if (data.status !== 'playing') return;
+    if (data.status !== 'playing') return waitForNext();
     // The deck was with the previous host
     deck = shuffled([...data.board, ...data.players.flatMap(p => p.cards)]);
     const player = poker.find(data.turnId);
@@ -306,13 +309,22 @@ function finish() {
     : 'Chia đều, không ai thắng';
   Object.assign(data, { status: 'finished', phase: 'show', turnId: null, open: isShowdown });
   checkTour();
+  waitForNext();
+}
+
+/** The next hand is dealt by itself, so a busy or absent host does not hold up the table. */
+function waitForNext() {
+  if (inTour(poker.data)) poker.deadline(state.room?.nextHand ?? NEXT_HAND, deal);
 }
 
 /** Over when one player has all the chips, or only bots still have some. */
 function checkTour() {
   const { data } = poker;
   const left = data.players.filter(p => p.chips > 0);
-  if (inTour(data) && (left.length < 2 || left.every(p => p.isBot))) data.ended = true;
+  if (inTour(data) && (left.length < 2 || left.every(p => p.isBot))) {
+    data.ended = true;
+    poker.clearTimers();
+  }
 }
 
 function botMove(bot: Gambler) {

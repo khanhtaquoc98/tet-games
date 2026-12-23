@@ -49,7 +49,7 @@ export default function RoomForm() {
             drawInterval: num('drawInterval', 10),
             maxSheets: num('maxSheets', 2),
             horses: num('horses', 2),
-            ...(isPoker && { stack }),
+            ...(isPoker && { stack, nextHand: num('nextHand', 120) }),
             allowBots: form.has('allowBots'),
             isPrivate: form.has('isPrivate')
           };
@@ -86,6 +86,9 @@ export default function RoomForm() {
             </>
           ) : info.turn && (
             <Select label={info.turn.label} name="turnTime" value={editing?.turnTime ?? info.turn.default} options={info.turn.seconds.map(n => [n, n ? `${n} giây` : 'Không giới hạn'])} />
+          )}
+          {isPoker && (
+            <Select label="Tự chia ván mới" name="nextHand" value={editing?.nextHand ?? 120} options={[[15, 'Sau 15 giây'], [30, 'Sau 30 giây'], [60, 'Sau 60 giây'], [120, 'Sau 120 giây'], [0, 'Chủ phòng tự chia']]} />
           )}
           {game === 'cangua' && (
             <Select label="Ngựa mỗi người" name="horses" value={editing?.horses ?? 2} options={[[2, '2 ngựa, ván nhanh'], [4, '4 ngựa, ván dài']]} />

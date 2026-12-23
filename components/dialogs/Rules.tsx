@@ -40,6 +40,7 @@ const POKER = [
   ['Chip', 'Mọi người được phát số chip như nhau, chọn lúc mở bàn. Chip nhỏ nhất là 5, nên mọi mức đặt đều chẵn 5. Hết ván, chip lẻ tự đổi sang chip lớn.'],
   ['Khoe bài', 'Bài đã bỏ không ai thấy. Hết ván, ai muốn thì bấm Khoe bài để cả bàn xem.'],
   ['Tour', 'Tour kéo dài nhiều ván, tới khi một người ăn hết chip, chỉ còn bot có chip, hoặc chủ phòng bấm Kết thúc tour giữa hai ván. Xếp hạng theo số chip còn lại, rồi tới ai trụ lâu hơn. Tour mới phát lại chip cho mọi người.'],
+  ['Ván mới', 'Hết ván, ván sau tự chia sau 120 giây, hoặc theo thời gian chọn trong cài đặt phòng. Chủ phòng bấm Chia ván tiếp để chia ngay.'],
   ['Hết chip', 'Ngồi xem tới hết tour, không được phát thêm. Rời bàn rồi vào lại trong tour vẫn giữ số chip cũ. Còn ít chip hơn mù thì đặt hết số còn lại.']
 ];
 const BAUCUA = [

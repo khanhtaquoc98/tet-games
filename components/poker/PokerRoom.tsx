@@ -5,6 +5,7 @@ import { sound } from '@/lib/engine/audio.js';
 import { best, change, handName } from '@/lib/engine/poker';
 import { choices, inTour, isOut, isSeen, poker, send, showRanking, stack, total, type Gambler } from '@/lib/games/poker';
 import { openDialog, useApp } from '@/lib/store';
+import { Clock } from '../Clock';
 import { RoomBar, Score, Sheet } from '../ui';
 import { Amount, Card, Chip, n } from './cards';
 import css from './poker.module.css';
@@ -208,6 +209,7 @@ export default function PokerRoom({ onLeave }: { onLeave: () => void }) {
           {watching && <p className={css.watching}>Bạn đã hết chip, ngồi xem tới khi hết tour.</p>}
           {playing ? <Actions key={data.turnId} /> : (
             <div className={css.start}>
+              {touring && data.endsAt > 0 && <p className={css.next}>Tự chia ván mới sau <Clock endsAt={data.endsAt} mine={false} /> giây</p>}
               {canShow && <button type="button" className="btn btn-big" onClick={() => poker.act({ t: 'show' })}>Khoe bài</button>}
               {isHost ? (
                 <>
@@ -215,7 +217,7 @@ export default function PokerRoom({ onLeave }: { onLeave: () => void }) {
                   {touring && <EndTour />}
                   {canAdd && !touring && <button type="button" className="btn btn-big" onClick={() => poker.addBot()}>Thêm bot</button>}
                 </>
-              ) : <p>{data.ended ? 'Hết tour. Chờ chủ phòng mở tour mới.' : 'Chờ chủ phòng chia bài.'}</p>}
+              ) : !(touring && data.endsAt) && <p>{data.ended ? 'Hết tour. Chờ chủ phòng mở tour mới.' : 'Chờ chủ phòng chia bài.'}</p>}
               {data.ended && <button type="button" className="btn btn-big" onClick={showRanking}>Xếp hạng</button>}
             </div>
           )}

@@ -21,6 +21,8 @@ export interface RoomConfig {
   horses?: number;
   /** Poker: chips everyone starts a tour with. `bet` is the small blind. */
   stack?: number;
+  /** Poker: seconds until the next hand is dealt by itself, 0 = the host deals. */
+  nextHand?: number;
   allowBots: boolean;
   isPrivate: boolean;
 }

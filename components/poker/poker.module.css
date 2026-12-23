@@ -67,6 +67,8 @@
 .controls { position: sticky; z-index: 3; bottom: 0; display: grid; align-content: end; min-height: 134px; margin: 0 -8px; padding: 6px 10px max(10px, env(safe-area-inset-bottom)); background: var(--shutter); }
 .watching { margin: 0 0 6px; text-align: center; font-weight: 700; }
 .start { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.next { flex: 1 0 100%; text-align: center; }
+.next :global(.clock) { display: inline-block; min-width: 1.9em; color: #ffd27a; font: 700 1.05em/1 var(--body); font-variant-numeric: tabular-nums; }
 .start > button { flex: 1 1 0; padding-inline: 8px; border-radius: 12px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .actions > button { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 0; min-height: 56px; padding: 4px; border: 0; border-radius: 12px; font-weight: 700; line-height: 1.25; white-space: nowrap; }
@@ -155,7 +157,6 @@
   .raises { gap: 14px; }
   .raises button { min-height: 58px; font-size: 1.06rem; }
   .actions > button { flex-direction: row; gap: 9px; min-height: 58px; font-size: 1.06rem; }
-  .start { flex-wrap: nowrap; }
   .start > button { flex: 0 1 250px; }
 }
 @media (min-width: 760px) and (max-width: 959px) and (min-height: 600px) {
