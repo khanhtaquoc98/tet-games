@@ -87,7 +87,7 @@ export function RoomBar({ detail, onLeave, items, children }: {
   const dialogItem = (label: string, name: DialogName): Item => ({ label, run: () => openDialog(name) });
   const all = [
     ...items,
-    state.isHost && dialogItem('Chỉnh điểm', 'scores'),
+    state.isHost && state.room?.gameType !== 'poker' && dialogItem('Chỉnh điểm', 'scores'),
     state.results && { label: 'Kết quả ván trước', run: () => { state.resultsAreHistory = true; openDialog('results'); } },
     dialogItem('Đổi tên', 'profile'),
     dialogItem('Luật chơi', 'rules'),

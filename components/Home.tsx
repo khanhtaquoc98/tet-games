@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { GAME_TYPES, GAMES, stakePer } from '@/lib/catalog';
+import { GAME_TYPES, GAMES, stakeText } from '@/lib/catalog';
 import { FACES } from '@/lib/engine/baucua';
 import { realtime } from '@/lib/realtime';
 import { openDialog, useApp } from '@/lib/store';
@@ -129,7 +129,7 @@ export function Home() {
                 <i className={css[r.gameType]} aria-hidden>{GAMES[r.gameType].mark}</i>
                 <span>
                   <b>{r.name}</b>
-                  <small>{GAMES[r.gameType].name} của {r.hostName}, {r.bet} điểm mỗi {stakePer(r.gameType, r.mode)}</small>
+                  <small>{GAMES[r.gameType].name} của {r.hostName}, {stakeText(r)}</small>
                 </span>
                 <span className={css.count}><b>{r.playerCount}/{r.maxPlayers}</b><small>{STATUS[r.status] ?? STATUS.waiting}</small></span>
               </button>

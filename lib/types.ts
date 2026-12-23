@@ -19,6 +19,8 @@ export interface RoomConfig {
   maxSheets: number;
   /** Cờ cá ngựa: horses per player. */
   horses?: number;
+  /** Poker: chips everyone starts and buys in again with. `bet` is the small blind. */
+  stack?: number;
   allowBots: boolean;
   isPrivate: boolean;
 }

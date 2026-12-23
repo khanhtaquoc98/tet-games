@@ -1,7 +1,7 @@
 'use client';
 
 import { sound } from '../engine/audio.js';
-import { best, chance, divide, handName, shuffled } from '../engine/poker';
+import { best, chance, CHIPS, divide, handName, shuffled } from '../engine/poker';
 import { state } from '../store';
 import type { Player } from '../types';
 import { Board, type BoardData } from './board';
@@ -37,8 +37,8 @@ interface Data extends BoardData<Gambler> {
   note: string;
 }
 
-/** Everyone starts, and buys in again, with this many small blinds. */
-export const STACK = 200;
+/** Everyone starts, and buys in again, with this much. */
+export const stack = () => state.room?.stack ?? 1000;
 let deck: number[] = []; // host only
 
 export const poker = new Board<Gambler, Data>({
@@ -49,7 +49,7 @@ export const poker = new Board<Gambler, Data>({
   seat(player, data) {
     const taken = new Set(data.players.map(p => p.seat));
     const seat = [0, 1, 2, 3, 4, 5, 6, 7].find(n => !taken.has(n))!;
-    return { ...player, seat, chips: STACK * state.room!.bet, cards: [], folded: false, acted: false, bet: 0, put: 0, last: '', net: null, hand: '' };
+    return { ...player, seat, chips: stack(), cards: [], folded: false, acted: false, bet: 0, put: 0, last: '', net: null, hand: '' };
   },
   isOpen: () => true,
   act(player, action) {
@@ -135,8 +135,8 @@ function deal() {
   poker.clearTimers();
   const small = state.room!.bet;
   data.players.forEach(p => {
-    // Out of chips: buy in again. The points already show the loss
-    if (p.chips < small * 2) p.chips = STACK * small;
+    // Out of chips: buy in again; roomScore keeps the loss. The first hand follows the latest room settings
+    if (p.chips < small * 2 || !data.hands) p.chips = stack();
     Object.assign(p, { folded: false, acted: false, bet: 0, put: 0, last: '', net: null, hand: '' });
   });
   deck = shuffled();
@@ -187,9 +187,9 @@ function raise(player: Gambler, to: number) {
   const most = player.bet + player.chips;
   if (!Number.isInteger(to) || player.acted || to <= data.high || to > most) return false;
   const by = to - data.high;
-  if (by < data.minRaise && to < most) return false;
+  if ((by < data.minRaise || to % CHIPS[0]) && to < most) return false;
   pay(player, to - player.bet);
-  player.last = player.chips ? `Tố ${to}` : 'Tất tay';
+  player.last = player.chips ? `Tố ${to.toLocaleString('vi-VN')}` : 'Tất tay';
   data.high = to;
   // An all-in smaller than a full raise does not let those who already acted raise again
   if (by >= data.minRaise) {
@@ -238,7 +238,7 @@ function finish() {
   const order = after(data.dealer, inHand());
   const isShowdown = alive().length > 1;
   const scores = order.map(p => (p.folded ? null : isShowdown ? best([...p.cards, ...data.board]) : 1));
-  const won = divide([...order.map((p, i) => ({ put: p.put, score: scores[i] })), ...data.gone.map(put => ({ put, score: null }))]);
+  const won = divide([...order.map((p, i) => ({ put: p.put, score: scores[i] })), ...data.gone.map(put => ({ put, score: null }))], CHIPS[0]);
   order.forEach((p, i) => {
     p.net = won[i] - p.put;
     p.chips += won[i];
@@ -262,7 +262,7 @@ function botMove(bot: Gambler) {
   const fair = 1 / alive().length;
   const isBold = Math.random();
   if (!bot.acted && (win > fair * 1.6 || (win > .8)) && isBold < .6 || (!bot.acted && !toCall && isBold < .08)) {
-    const wish = data.high + Math.max(data.minRaise, Math.round(pot * (win > .75 ? .8 : .5)));
+    const wish = data.high + Math.max(data.minRaise, Math.round(pot * (win > .75 ? .8 : .5) / state.room!.bet) * state.room!.bet);
     if (raise(bot, Math.min(wish, bot.bet + bot.chips))) return;
   }
   // Worth paying when the chance to win beats the price, with some caution about big bets

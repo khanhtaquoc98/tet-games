@@ -51,6 +51,26 @@ export function best(cards: number[]): number {
   return pack(0, high.slice(0, 5));
 }
 
+/** Chip values. Every amount in a game is a multiple of the smallest. */
+export const CHIPS = [5, 10, 50, 100, 500, 1000, 5000];
+export const STACKS = [1000, 2000, 5000, 10000, 20000];
+
+/**
+ * An amount in chips, smallest first: [value, count]. As few as possible, or with `spread` a few small ones left to bet with.
+ * As it only depends on the amount, small chips won in a hand are changed up by themselves.
+ */
+export function change(amount: number, spread = false): [number, number][] {
+  const out: [number, number][] = [];
+  CHIPS.forEach((value, i) => {
+    const next = CHIPS[i + 1];
+    let count = next ? (amount % next) / value : amount / value;
+    if (spread && next && count < 2 && amount > next * 2) count += next / value;
+    if (count) out.push([value, count]);
+    amount -= count * value;
+  });
+  return out;
+}
+
 export function shuffled(without: number[] = []) {
   const deck = Array.from({ length: 52 }, (_, i) => i).filter(c => !without.includes(c));
   for (let i = deck.length - 1; i > 0; i--) {
@@ -64,16 +84,16 @@ export interface Stake { put: number; /** Strength at showdown; null after foldi
 
 /**
  * What each stake gets back. Every level of money is its own pot, won by the best hand that paid for it.
- * Odd chips go to the earliest winner in the list, so pass stakes in order from the dealer's left.
+ * `unit` is the smallest chip. Odd ones go to the earliest winner in the list, so pass stakes in order from the dealer's left.
  */
-export function divide(stakes: Stake[]): number[] {
+export function divide(stakes: Stake[], unit = 1): number[] {
   const won = stakes.map(() => 0);
   let floor = 0;
   let carried = 0; // money only folded players paid goes with the next pot, or back down to the last one
   let last: number[] = [];
   const pay = (winners: number[], amount: number) => {
-    const share = Math.floor(amount / winners.length);
-    winners.forEach((w, i) => { won[w] += share + (i < amount - share * winners.length ? 1 : 0); });
+    const share = Math.floor(amount / winners.length / unit) * unit;
+    winners.forEach((w, i) => { won[w] += share + (i * unit < amount - share * winners.length ? unit : 0); });
   };
   for (const level of [...new Set(stakes.map(s => s.put))].filter(n => n > 0).sort((a, b) => a - b)) {
     const pot = carried + stakes.filter(s => s.put >= level).length * (level - floor);

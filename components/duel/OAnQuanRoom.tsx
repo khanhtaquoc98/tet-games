@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { isQuan, pitsOf, type Frame } from '@/lib/engine/oanquan';
+import { GROWN, isQuan, pitsOf, type Frame } from '@/lib/engine/oanquan';
 import { sound } from '@/lib/engine/audio.js';
 import { beat, lastFrames, oanquan } from '@/lib/games/oanquan';
 import { useApp } from '@/lib/store';
@@ -44,6 +44,7 @@ export default function OAnQuanRoom({ onLeave }: { onLeave: () => void }) {
   const [picked, setPicked] = useState(-1);
   useEffect(() => { setPicked(-1); }, [data.moves]);
   const mineToPick = mine ? pitsOf(mySide).filter(p => court.pits[p]) : [];
+  const hasYoung = data.board.young && [5, 11].some((pit, i) => court.big[i] && court.pits[pit] < GROWN);
   const sow = (dir: 1 | -1) => oanquan.play({ pit: picked, dir });
 
   // My row is always the near one, left to right; the far row runs the other way round
@@ -60,6 +61,7 @@ export default function OAnQuanRoom({ onLeave }: { onLeave: () => void }) {
         aria-label={`${quan ? 'Ô quan' : 'Ô dân'}, ${big ? 'một quan, ' : ''}${count} dân`}
       >
         <Pebbles count={count} big={big} />
+        {big && data.board.young && count < GROWN && data.status === 'playing' && <small>Chưa ăn được</small>}
         <b>{big && count ? `10+${count}` : big ? 10 : count}</b>
       </button>
     );
@@ -68,7 +70,7 @@ export default function OAnQuanRoom({ onLeave }: { onLeave: () => void }) {
   return (
     <DuelRoom
       duel={oanquan} onLeave={onLeave} ratio={2.3} wide tally={p => `ăn ${court.won[p.side]}`}
-      hint={picked < 0 ? 'Tới lượt bạn, chọn một ô để rải' : 'Rải qua bên nào?'}
+      hint={picked < 0 ? `Tới lượt bạn, chọn một ô để rải.${hasYoung ? ` Ô quan phải có đủ ${GROWN} dân mới ăn được.` : ''}` : 'Rải qua bên nào?'}
       controls={mine && picked >= 0 && <>
         <button type="button" className="btn btn-main btn-big" onClick={() => sow(-1)}>← Rải trái</button>
         <button type="button" className="btn btn-main btn-big" onClick={() => sow(1)}>Rải phải →</button>

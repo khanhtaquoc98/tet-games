@@ -14,9 +14,11 @@ export interface QuanBoard extends Court {
   turns: number;
   last: (Sowing & { side: Side; before: Court }) | null;
 }
-export interface Frame extends Court { at: number; kind: 'pick' | 'drop' | 'take' | 'refill' | 'end' }
+export interface Frame extends Court { at: number; kind: 'pick' | 'drop' | 'take' | 'young' | 'refill' | 'end' }
 
 export const QUAN = 10;
+/** Small stones a quan needs before it may be taken, in rooms with that rule. */
+export const GROWN = 5;
 export const isQuan = (pit: number) => pit === 5 || pit === 11;
 const bigOf = (pit: number) => (pit === 5 ? 0 : 1);
 export const pitsOf = (side: Side) => Array.from({ length: 5 }, (_, i) => side * 6 + i);
@@ -51,7 +53,8 @@ export function frames(start: Court, side: Side, { pit, dir }: Sowing, young: bo
   // `at` is the pit after the last stone: empty means the one behind it can be taken, and again after that
   while (total(c, at) === 0) {
     const prey = step(at, dir);
-    const isYoung = young && isQuan(prey) && c.big[bigOf(prey)] && c.pits[prey] < 5;
+    const isYoung = young && isQuan(prey) && c.big[bigOf(prey)] && c.pits[prey] < GROWN;
+    if (isYoung) show(prey, 'young');
     if (total(c, prey) === 0 || isYoung) break;
     c.won[side] += total(c, prey);
     c.pits[prey] = 0;

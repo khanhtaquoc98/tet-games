@@ -36,7 +36,7 @@ export const GAMES: Record<GameType, GameInfo> = {
   },
   poker: {
     name: 'Poker', prefix: 'POKER', blurb: '2 đến 8 người, Texas Hold’em',
-    seats: [2, 4, 6, 8], defaultSeats: 8, per: 'mù nhỏ', mark: 'A♠',
+    seats: [2, 4, 6, 8], defaultSeats: 8, per: 'ván', mark: 'A♠',
     turn: { label: 'Thời gian mỗi lượt', seconds: [15, 30, 60, 0], default: 30 }
   },
   baucua: {
@@ -55,7 +55,7 @@ export const GAMES: Record<GameType, GameInfo> = {
     name: 'Ô ăn quan', prefix: 'QUAN', blurb: '2 người, rải sỏi ăn quan',
     seats: [2], defaultSeats: 2, per: 'ván', mark: '10',
     turn: { label: 'Thời gian mỗi lượt', seconds: [30, 60, 120, 0], default: 60 },
-    modes: { label: 'Quan non (dưới 5 dân)', options: [['young', 'Không được ăn'], ['any', 'Ăn được']] }
+    modes: { label: 'Ô quan có dưới 5 dân (quan non)', options: [['young', 'Chưa được ăn'], ['any', 'Ăn được luôn']] }
   },
   caro: {
     name: 'Caro', prefix: 'CARO', blurb: '2 người, 5 quân liền nhau là thắng',
@@ -75,6 +75,9 @@ export const GAMES: Record<GameType, GameInfo> = {
   }
 };
 
+/** What is played for, in a line of text. */
+export const stakeText = (r: { gameType: GameType; bet: number; mode?: string }) =>
+  r.gameType === 'poker' ? `mù ${r.bet}/${r.bet * 2}` : `${r.bet} điểm mỗi ${stakePer(r.gameType, r.mode)}`;
 /** "điểm mỗi ...": counting cards stakes each card instead of the match. */
 export const stakePer = (type: GameType, mode?: string) => (mode === 'dem_la' ? 'lá' : GAMES[type].per);
 

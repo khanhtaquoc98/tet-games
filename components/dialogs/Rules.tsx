@@ -37,7 +37,8 @@ const POKER = [
   ['Tới lượt', 'Bỏ bài, theo cho bằng mức cao nhất, hoặc tố thêm. Chưa ai đặt thì được xem miễn phí. Mức tố thêm ít nhất bằng lần tố trước.'],
   ['Tất tay', 'Hết chip vẫn ở lại tới cuối, nhưng chỉ ăn phần hũ mà mình đã góp đủ.'],
   ['Thứ tự', 'Mậu thầu, đôi, thú, sám, sảnh, thùng, cù lũ, tứ quý, thùng phá sảnh. A lớn nhất, và làm lá 1 trong sảnh A 2 3 4 5. Bằng nhau thì chia hũ.'],
-  ['Chip và điểm', 'Mỗi người có số chip bằng 200 mù nhỏ. Ăn thua bao nhiêu chip thì cộng trừ bấy nhiêu điểm. Hết chip thì ván sau được cấp lại, điểm đã thua vẫn giữ.']
+  ['Chip', 'Mọi người được phát số chip như nhau, chọn lúc mở bàn. Chip nhỏ nhất là 5, nên mọi mức đặt đều chẵn 5. Hết ván, chip lẻ tự đổi sang chip lớn.'],
+  ['Lời lỗ', 'Dưới tên có ghi đang lời hay lỗ bao nhiêu chip. Không đủ chip đặt mù lớn thì ván sau được phát lại, phần đã lỗ vẫn giữ.']
 ];
 const BAUCUA = [
   ['Đặt', 'Nhà cái lắc xong, mọi người đặt điểm vào nai, bầu, gà, cá, cua, tôm. Đặt nhiều ô cũng được.'],
@@ -54,7 +55,7 @@ const CANGUA = [
 const OANQUAN = [
   ['Rải quân', 'Chọn một ô dân bên mình, rải từng viên qua trái hoặc phải. Rải hết mà ô kế còn dân thì bốc lên rải tiếp. Gặp ô quan thì dừng.'],
   ['Ăn', 'Rải hết mà ô kế trống thì ăn ô liền sau đó. Sau nữa lại một ô trống rồi một ô có quân thì ăn tiếp. Hai ô trống liền nhau là mất lượt.'],
-  ['Quan non', 'Quan bằng 10 dân. Ô quan chưa đủ 5 dân thì chưa được ăn, trừ khi phòng cho phép.'],
+  ['Quan non', 'Viên quan lớn bằng 10 dân. Ô quan mới có dưới 5 viên dân gọi là quan non, chưa được ăn. Chủ phòng tắt luật này được trong Cài đặt phòng.'],
   ['Hết dân', 'Tới lượt mà 5 ô bên mình trống thì bỏ ra 5 dân đã ăn, rải mỗi ô một viên. Chưa có thì mượn, tính số âm.'],
   ['Thắng', 'Hai ô quan bị ăn sạch thì hết ván, dân còn bên nào về bên đó. Ai nhiều hơn thì thắng.']
 ];
