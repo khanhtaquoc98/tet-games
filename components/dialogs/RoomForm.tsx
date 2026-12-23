@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { createRoom, saveRoomConfig } from '@/lib/app';
+import { GAMES } from '@/lib/catalog';
 import { closeDialog, useApp } from '@/lib/store';
 import type { GameType, RoomConfig } from '@/lib/types';
 import { Sheet } from '../ui';
@@ -34,7 +35,8 @@ export default function RoomForm() {
   const editing = dialog?.name === 'settings' ? room : null;
   const game = editing?.gameType ?? (dialog?.arg as GameType) ?? 'tienlen';
   const isLoto = game === 'loto';
-  const title = editing ? 'Cài đặt phòng' : isLoto ? 'Mở bàn lô tô' : 'Mở bàn tiến lên';
+  const info = GAMES[game];
+  const title = editing ? 'Cài đặt phòng' : `Mở bàn ${info.name.toLowerCase()}`;
 
   return (
     <Sheet title={title}>
@@ -47,11 +49,12 @@ export default function RoomForm() {
           const config: RoomConfig = {
             name: String(form.get('name')).trim() || `Bàn của ${user!.name}`,
             bet: num('bet', 1),
-            maxPlayers: num('maxPlayers', editing?.maxPlayers ?? 4),
+            maxPlayers: num('maxPlayers', editing?.maxPlayers ?? info.defaultSeats),
             turnTime: num('turnTime', 20),
             mode: 'nhat_nhi_ba_bet',
             drawInterval: num('drawInterval', 10),
             maxSheets: num('maxSheets', 2),
+            horses: num('horses', 2),
             allowBots: form.has('allowBots'),
             isPrivate: form.has('isPrivate')
           };
@@ -69,18 +72,21 @@ export default function RoomForm() {
           <input className="input" name="name" maxLength={32} defaultValue={editing?.name ?? `Bàn của ${user?.name}`} />
         </label>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
-          <Select label={isLoto ? 'Điểm mỗi tờ vé' : 'Điểm mỗi ván'} name="bet" value={editing?.bet ?? 1} options={[1, 2, 5, 10].map(n => [n, `${n} điểm`])} />
+          <Select label={isLoto ? 'Điểm mỗi tờ vé' : `Điểm mỗi ${info.per}`} name="bet" value={editing?.bet ?? 1} options={[1, 2, 5, 10].map(n => [n, `${n} điểm`])} />
           {/* Seats cannot be renumbered once people sit at a card table */}
           {(!editing || isLoto) && (
-            <Select label="Số người tối đa" name="maxPlayers" value={editing?.maxPlayers ?? (isLoto ? 8 : 4)} options={(isLoto ? [2, 4, 8, 16] : [2, 3, 4]).map(n => [n, `${n} người`])} />
+            <Select label="Số người tối đa" name="maxPlayers" value={editing?.maxPlayers ?? info.defaultSeats} options={info.seats.map(n => [n, `${n} người`])} />
           )}
           {isLoto ? (
             <>
               <Select label="Gọi số" name="drawInterval" value={editing?.drawInterval ?? 10} options={[[3, 'Mỗi 3 giây'], [4, 'Mỗi 4 giây'], [6, 'Mỗi 6 giây'], [10, 'Mỗi 10 giây'], [15, 'Mỗi 15 giây'], [0, 'Chủ phòng tự bấm']]} />
               <Select label="Vé mỗi người" name="maxSheets" value={editing?.maxSheets ?? 2} options={[[1, '1 tờ'], [2, 'Tối đa 2 tờ']]} />
             </>
-          ) : (
-            <Select label="Thời gian mỗi lượt" name="turnTime" value={editing?.turnTime ?? 20} options={[[15, '15 giây'], [20, '20 giây'], [30, '30 giây'], [45, '45 giây'], [0, 'Không giới hạn']]} />
+          ) : info.turn && (
+            <Select label={info.turn.label} name="turnTime" value={editing?.turnTime ?? info.turn.default} options={info.turn.seconds.map(n => [n, n ? `${n} giây` : 'Không giới hạn'])} />
+          )}
+          {game === 'cangua' && (
+            <Select label="Ngựa mỗi người" name="horses" value={editing?.horses ?? 2} options={[[2, '2 ngựa, ván nhanh'], [4, '4 ngựa, ván dài']]} />
           )}
         </div>
         {isLoto && !editing && (

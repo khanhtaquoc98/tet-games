@@ -1,13 +1,12 @@
 'use client';
 
-import { kickPlayer, transferHost } from '@/lib/app';
-import { table } from '@/lib/games/tienlen';
+import { kickPlayer, roomPlayers, transferHost } from '@/lib/app';
 import { closeDialog, openDialog, useApp } from '@/lib/store';
 import { Sheet } from '../ui';
 
-export default function PlayerDialog() {
+export default function Person() {
   const { dialog } = useApp();
-  const player = table.seats[dialog?.arg as number];
+  const player = roomPlayers().find(p => p.id === dialog?.arg);
   if (!player) return null;
   return (
     <Sheet title={player.name}>

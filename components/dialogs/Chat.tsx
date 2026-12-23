@@ -7,7 +7,10 @@ import { Sheet } from '../ui';
 
 const SHOUTS = {
   loto: ['Đang cân nè!', 'Gọi lẹ đi!', 'Trời ơi hụt rồi!', 'Chúc mừng nha!'],
-  tienlen: ['Chặt nè!', 'Đánh lẹ đi!', 'Thối heo rồi!', 'Hay quá!']
+  tienlen: ['Chặt nè!', 'Đánh lẹ đi!', 'Thối heo rồi!', 'Hay quá!'],
+  binh: ['Xếp lẹ đi!', 'Lủng rồi!', 'Bắt sập nè!', 'Hay quá!'],
+  baucua: ['Mở bát đi!', 'Bầu ơi!', 'Trúng rồi!', 'Cái ăn hết!'],
+  cangua: ['Đổ lẹ đi!', 'Đá nè!', 'Sáu đi sáu!', 'Hay quá!']
 };
 
 export default function Chat() {

@@ -1,4 +1,4 @@
-export type GameType = 'tienlen' | 'loto';
+export type GameType = 'tienlen' | 'loto' | 'binh' | 'baucua' | 'cangua';
 export type GameStatus = 'waiting' | 'playing' | 'finished';
 
 export interface User {
@@ -17,6 +17,8 @@ export interface RoomConfig {
   mode: string;
   drawInterval: number;
   maxSheets: number;
+  /** Cờ cá ngựa: horses per player. */
+  horses?: number;
   allowBots: boolean;
   isPrivate: boolean;
 }
@@ -87,5 +89,7 @@ export interface GameModule {
   /** Host: make sure this player is in the game. */
   admit(player: Player): void;
   reconnected?(): void;
+  /** The button under the results: on to the next match. */
+  next(): void;
   handlers: Record<string, (data: Message) => void>;
 }

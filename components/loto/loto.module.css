@@ -25,10 +25,20 @@
 .ticket img { display: block; width: 100%; height: auto; }
 .block { position: absolute; display: grid; grid-template: repeat(3, 1fr) / repeat(9, 1fr); }
 .block button { position: relative; min-width: 0; padding: 0; border: 0; background: none; }
-.block button::before { content: ''; position: absolute; inset: 9% 5%; border-radius: 50%; }
-/* Multiply keeps the printed number readable through the chip */
-.block [data-look='marked']::before { background: var(--mai); mix-blend-mode: multiply; }
-.block [data-look='won']::before { inset: 0; border-radius: 0; background: #ffb000; mix-blend-mode: multiply; }
+/* A wooden lô tô piece: stamped ring and number on top, bare wood on the side */
+.block button { container-type: inline-size; display: grid; place-items: center; }
+.piece {
+  position: relative; display: grid; place-items: center; width: 90cqw; aspect-ratio: 1; margin-bottom: 9cqw; border-radius: 50%;
+  color: #0b6b57; background: radial-gradient(circle, #f0dfba 0 58%, currentColor 59% 69%, #e9d5aa 70%);
+  box-shadow: 0 3cqw #cfb27c, 0 6cqw #c2a269, 0 9cqw #b08f58, 1cqw 13cqw 8cqw rgb(0 0 0 / .45); rotate: var(--tilt);
+}
+.piece[data-low] { color: #d5432a; }
+.piece b { font: 400 46cqw/1 var(--numeral); }
+@media (prefers-reduced-motion: no-preference) {
+  .piece { animation: piece .16s ease-in; }
+}
+@keyframes piece { from { transform: translateY(-40%) scale(1.4); opacity: 0; } }
+.block [data-look='won']::before { content: ''; position: absolute; inset: 0; background: #ffb000; mix-blend-mode: multiply; }
 .block [data-look='won'] { box-shadow: inset 0 0 0 3px var(--ink); }
 
 .kinh { position: fixed; z-index: 10; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 12px var(--gutter) max(12px, env(safe-area-inset-bottom)); background: var(--shutter-deep); }

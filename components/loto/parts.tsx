@@ -1,6 +1,6 @@
 'use client';
 
-import { memo } from 'react';
+import { memo, type CSSProperties } from 'react';
 import { getSheetById } from '@/lib/engine/loto.js';
 import { TICKET_BLOCKS } from '@/lib/engine/ticket-blocks';
 import { isDrawn, myWins, table, tapNumber } from '@/lib/games/loto';
@@ -8,14 +8,17 @@ import { useApp } from '@/lib/store';
 import { Score } from '../ui';
 import css from './loto.module.css';
 
-type Look = '' | 'called' | 'marked' | 'won';
+type Look = '' | 'marked' | 'won';
 
 // Primitive props only: a called number re-renders the cells that hold it, nothing else
 const TicketCell = memo(function TicketCell({ number, look }: { number: number; look: Look }) {
   if (!number) return <i />;
-  const label = { '': '', called: ', đã gọi, chưa đánh dấu', marked: ', đã đánh dấu', won: ', hàng kinh' }[look];
+  const label = { '': '', marked: ', đã đánh dấu', won: ', hàng kinh' }[look];
   return (
-    <button type="button" data-look={look || undefined} aria-label={`Số ${number}${label}`} onClick={() => tapNumber(number)} />
+    <button type="button" data-look={look || undefined} aria-label={`Số ${number}${label}`} onClick={() => tapNumber(number)}>
+      {/* Pieces dropped by hand never line up; the angle is fixed per number so it does not jump */}
+      {look && <span className={css.piece} data-low={number <= 45 || undefined} style={{ '--tilt': `${(number * 47) % 44 - 22}deg` } as CSSProperties} aria-hidden><b>{number}</b></span>}
+    </button>
   );
 });
 

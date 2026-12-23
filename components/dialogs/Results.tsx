@@ -1,5 +1,6 @@
 'use client';
 
+import { nextMatch } from '@/lib/app';
 import { closeDialog, useApp } from '@/lib/store';
 import { Score, Sheet } from '../ui';
 
@@ -9,14 +10,11 @@ export default function Results() {
   const [winner] = results;
   const isLoto = room?.gameType === 'loto';
 
-  const next = async () => {
+  const button = isLoto ? 'Chọn vé ván mới' : isHost ? 'Chơi ván mới' : room?.gameType === 'tienlen' ? 'Sẵn sàng ván mới' : 'Xem lại bàn';
+
+  const next = () => {
     closeDialog();
-    if (isLoto) (await import('@/lib/games/loto')).backToPicking();
-    else {
-      const game = await import('@/lib/games/tienlen');
-      if (isHost) game.startMatch();
-      else game.setReady();
-    }
+    nextMatch();
   };
 
   return (
@@ -33,7 +31,7 @@ export default function Results() {
       </ol>
       {!resultsAreHistory && (
         <button type="button" className="btn btn-main btn-big" onClick={next}>
-          {isLoto ? 'Chọn vé ván mới' : isHost ? 'Chơi ván mới' : 'Sẵn sàng ván mới'}
+          {button}
         </button>
       )}
     </Sheet>

@@ -392,6 +392,7 @@ function requestResync() {
 /* ------------------------------------------------------------------- module */
 
 export const loto: GameModule = {
+  next: backToPicking,
   reset() {
     stopTimers();
     sound.hush();

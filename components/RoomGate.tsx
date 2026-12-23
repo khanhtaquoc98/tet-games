@@ -5,14 +5,27 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef } from 'react';
 import { joinRoom, leaveRoom } from '@/lib/app';
+import { typeOfCode } from '@/lib/catalog';
 import { useApp } from '@/lib/store';
+import type { GameType } from '@/lib/types';
 import { Gate } from './Gate';
 import { CodeCells } from './ui';
 
-const loadLoto = () => import('./loto/LotoRoom');
-const loadCards = () => import('./tienlen/CardTable');
-const LotoRoom = dynamic(loadLoto);
-const CardTable = dynamic(loadCards);
+type Screen = React.ComponentType<{ onLeave: () => void }>;
+const load: Record<GameType, () => Promise<{ default: Screen }>> = {
+  loto: () => import('./loto/LotoRoom'),
+  tienlen: () => import('./tienlen/CardTable'),
+  binh: () => import('./binh/BinhRoom'),
+  baucua: () => import('./baucua/BauCuaRoom'),
+  cangua: () => import('./cangua/CaNguaRoom')
+};
+const screens: Record<GameType, Screen> = {
+  loto: dynamic(load.loto),
+  tienlen: dynamic(load.tienlen),
+  binh: dynamic(load.binh),
+  baucua: dynamic(load.baucua),
+  cangua: dynamic(load.cangua)
+};
 
 const failures = {
   offline: ['Không kết nối được máy chủ', 'Kiểm tra mạng rồi thử lại. Nếu vẫn không được, máy chủ của trò chơi đang tạm dừng.'],
@@ -29,7 +42,7 @@ export function RoomGate({ code }: { code: string }) {
 
   const join = useCallback(() => {
     // The screen downloads while the room is being found
-    void (code.startsWith('LOTO') ? loadLoto() : loadCards());
+    void load[typeOfCode(code)]();
     void joinRoom(code, new URLSearchParams(window.location.search).get('tv') === '1');
   }, [code]);
 
@@ -50,7 +63,8 @@ export function RoomGate({ code }: { code: string }) {
   if (ready && !user) return <Gate code={code} />;
   if (phase === 'joined' && room?.id === code) {
     const leave = () => router.push('/');
-    return room.gameType === 'loto' ? <LotoRoom onLeave={leave} /> : <CardTable onLeave={leave} />;
+    const Room = screens[room.gameType] ?? screens.tienlen;
+    return <Room onLeave={leave} />;
   }
   if (phase === 'offline' || phase === 'notfound' || phase === 'silent') {
     const [title, help] = failures[phase];

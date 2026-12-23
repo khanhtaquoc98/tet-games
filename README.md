@@ -1,6 +1,6 @@
-# Lô tô và tiến lên cho cả nhà
+# Trò chơi Tết cho cả nhà
 
-Hai trò chơi chung nhiều máy: Lô Tô Tân Tân và Tiến Lên miền Nam. Nhập tên là chơi, mời nhau bằng mã QR.
+Năm trò chơi chung nhiều máy: Lô Tô Tân Tân, Tiến Lên miền Nam, Binh, Bầu Cua và Cờ Cá Ngựa. Nhập tên là chơi, mời nhau bằng mã QR.
 
 Viết bằng Next.js (App Router), React và TypeScript. Các máy nói chuyện với nhau qua Supabase Realtime (broadcast và presence), không dùng bảng dữ liệu nào.
 
@@ -21,6 +21,8 @@ Chép `.env.example` thành `.env.local`. App đọc `NEXT_PUBLIC_SUPABASE_URL` 
 
 - `lib/engine/`: luật chơi thuần, không đụng giao diện.
 - `lib/games/`: diễn biến ván của từng trò, chỉ tải khi vào phòng trò đó.
+- `lib/games/board.ts`: khung cho trò mà máy chủ phòng giữ toàn bộ ván (binh, bầu cua, cá ngựa).
+- `lib/catalog.ts`: tên, mã phòng và cài đặt của từng trò.
 - `lib/app.ts`: tên người chơi, tạo phòng, vào phòng, rời phòng.
 - `lib/realtime.ts`: Supabase giữa các máy, BroadcastChannel giữa các tab.
 - `components/`: giao diện. Mỗi màn hình và hộp thoại là một gói tải riêng.

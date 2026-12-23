@@ -18,7 +18,7 @@ export function Gate({ code }: { code?: string }) {
             <div className={css.strip} aria-hidden>
               {[8, 0, 26, 0, 47, 90].map((n, i) => n ? <span key={i} className="cell"><span>{n}</span></span> : <i key={i} />)}
             </div>
-            <h1>Lô tô và tiến lên cho cả nhà</h1><p>Nhập tên là chơi được, không cần mật khẩu. Máy này sẽ nhớ tên bạn.</p>
+            <h1>Trò chơi Tết cho cả nhà</h1><p>Nhập tên là chơi được, không cần mật khẩu. Máy này sẽ nhớ tên bạn.</p>
           </>}
       </div>
       <form

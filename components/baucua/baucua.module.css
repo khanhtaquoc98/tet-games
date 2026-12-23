@@ -1,0 +1,49 @@
+.room { min-height: 100dvh; display: flex; flex-direction: column; }
+.body { flex: 1; display: grid; grid-template-columns: minmax(260px, 1fr) minmax(0, 1.5fr); grid-template-areas: 'stage board' 'controls board' 'people board' 'nets board'; grid-template-rows: auto auto auto 1fr; gap: 18px clamp(18px, 4vw, 48px); width: 100%; max-width: 1120px; margin: 0 auto; padding: 20px var(--gutter) max(24px, env(safe-area-inset-bottom)); }
+.stage { grid-area: stage; display: grid; justify-items: center; gap: 10px; }
+.board { grid-area: board; }
+.controls { grid-area: controls; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px; min-height: 56px; }
+.body > :global(.people) { grid-area: people; align-content: start; }
+.nets { grid-area: nets; display: flex; flex-wrap: wrap; justify-content: center; align-content: start; gap: 4px 18px; }
+
+/* The plate, the dice on it, and the bowl that hides them */
+.plate { position: relative; margin-top: 34px; width: min(100%, 300px); aspect-ratio: 2 / 1; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(closest-side, #fbfaf4 0 72%, #1f6fb5 73% 76%, #f4f1e6 77%); overflow: visible; }
+.dice { display: flex; gap: 8px; }
+.dice span { width: 62px; padding: 3px; border-radius: 10px; background: #fff; box-shadow: 0 5px 0 #c9c6ba, 0 7px 8px rgb(0 0 0 / .3); }
+.dice span:nth-child(1) { rotate: -9deg; }
+.dice span:nth-child(2) { translate: 0 10px; rotate: 5deg; }
+.dice span:nth-child(3) { rotate: 12deg; }
+.dice img { display: block; width: 100%; height: auto; }
+.bowl { position: absolute; left: 14%; bottom: 26%; width: 72%; transform-origin: 50% 100%; }
+.bowl[data-phase='bet'] { animation: shake .14s linear 8 alternate; }
+.bowl[data-phase='result'] { opacity: 0; animation: lift .45s ease-in; }
+@keyframes shake { from { transform: translate(-7px, 2px) rotate(-4deg); } to { transform: translate(7px, -5px) rotate(4deg); } }
+@keyframes lift { from { opacity: 1; } to { opacity: 0; transform: translateY(-70px) rotate(-14deg); } }
+.message { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; text-align: center; }
+
+.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; align-self: start; padding: 3px; background: var(--ink); }
+.board button { position: relative; display: grid; justify-items: center; align-content: center; width: 100%; aspect-ratio: 1 / 1.12; padding: 4px; border: 0; background: var(--paper); color: var(--ink); }
+.board button:disabled { cursor: default; }
+.board img { width: 74%; height: auto; }
+.board b { justify-self: start; padding-left: 6px; line-height: 1.2; }
+.board small { position: absolute; left: 6px; top: 4px; font-size: .8rem; font-weight: 600; color: var(--ink-soft); }
+.board [data-hit] { background: var(--mai); }
+.board [data-miss] img { opacity: .4; }
+.board .chip { position: absolute; right: 6px; bottom: 8px; }
+
+.chip { display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 6px; border: 3px dashed #fff; border-radius: 20px; background: var(--red); background-clip: border-box; color: #fff; font: 400 1.05rem/1 var(--numeral); }
+.chips { display: flex; gap: 8px; }
+.chips .chip { width: 56px; height: 56px; border-radius: 50%; font-size: 1.3rem; }
+.chips .chip[data-size='2'] { background: #1f6fb5; }
+.chips .chip[data-size='5'] { background: var(--ink); }
+.chips .chip[aria-pressed='true'] { outline: 4px solid var(--mai); }
+
+@media (max-width: 760px) {
+  .body { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'stage' 'board' 'controls' 'nets' 'people'; grid-template-rows: none; align-content: start; gap: 12px; padding-top: 14px; padding-inline: 12px; }
+  .plate { width: 210px; }
+  .dice span { width: 46px; }
+  .board button { aspect-ratio: 1 / 1; }
+  .board img { width: 64%; }
+  .board .chip { right: 3px; bottom: 3px; min-width: 36px; height: 36px; }
+  .controls { position: sticky; bottom: 0; z-index: 5; margin-inline: -12px; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); background: var(--shutter); }
+}

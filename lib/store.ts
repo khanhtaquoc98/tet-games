@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import type { GameStatus, MatchResult, Room, RoomSummary, User } from './types';
 
-export type DialogName = 'create' | 'settings' | 'invite' | 'profile' | 'rules' | 'scores' | 'chat' | 'results' | 'seat' | 'player';
+export type DialogName = 'create' | 'settings' | 'invite' | 'profile' | 'rules' | 'scores' | 'chat' | 'results' | 'seat' | 'person';
 export type Phase = 'idle' | 'joining' | 'joined' | 'notfound' | 'offline' | 'silent';
 
 /**

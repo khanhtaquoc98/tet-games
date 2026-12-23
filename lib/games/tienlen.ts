@@ -428,6 +428,7 @@ export function suggest() {
 /* --------------------------------------------------------------------- module */
 
 export const tienlen: GameModule = {
+  next: () => (state.isHost ? startMatch() : setReady()),
   reset() {
     stopTimers();
     clearTable();

@@ -55,6 +55,12 @@ h1, h2, h3 { font-weight: 700; line-height: 1.25; text-wrap: balance; }
 .cells .cell { width: var(--cell, 26px); }
 .cells .gap { width: calc(var(--cell, 26px) * .45); background: var(--red); }
 
+/* Cờ cá ngựa sides, also used in the lobby */
+[data-color='0'] { --side: #c92a22; }
+[data-color='1'] { --side: #b97700; }
+[data-color='2'] { --side: #1d7a3e; }
+[data-color='3'] { --side: #1f6fb5; }
+
 /* Forms */
 .field { display: grid; gap: 6px; }
 .field > span, .legend { font-weight: 600; font-size: .94rem; }
@@ -85,7 +91,7 @@ h1, h2, h3 { font-weight: 700; line-height: 1.25; text-wrap: balance; }
 .paper .score.plus, .sheet .score.plus { color: var(--up); }
 .paper .score.minus, .sheet .score.minus { color: var(--red); }
 
-/* Room header, shared by both games */
+/* Room header, shared by all games */
 .bar { display: flex; align-items: center; gap: 8px; padding: 8px var(--gutter); background: var(--shutter-deep); }
 .trouble { padding: 8px var(--gutter); background: var(--mai); color: var(--ink); font-weight: 600; text-align: center; }
 .bar-title { flex: 1; min-width: 0; display: grid; text-align: left; border: 0; background: none; padding: 4px; }
@@ -97,6 +103,21 @@ h1, h2, h3 { font-weight: 700; line-height: 1.25; text-wrap: balance; }
 .menu > div button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 4px; background: none; text-align: left; }
 .menu > div button:hover { background: #dde1d8; }
 .dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--mai); }
+
+.clock { min-width: 1.4em; font: 400 1.7rem/1 var(--numeral); text-align: center; }
+.clock[data-low] { color: var(--red); }
+
+.play-card { display: block; width: 100%; height: auto; border-radius: 5px; background: #fff; }
+details summary { padding: 12px 0; font-weight: 700; font-size: 1.1rem; cursor: pointer; }
+details + details { border-top: 1.5px solid var(--paper-edge); }
+
+/* Who is at the table, for games without fixed chairs */
+.people { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.person { display: grid; min-width: 96px; max-width: 190px; min-height: 52px; padding: 6px 12px; border: 0; border-radius: 6px; background: var(--shutter-deep); color: inherit; text-align: left; line-height: 1.3; }
+.person:disabled { cursor: default; }
+.person b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person small { font-size: .84rem; }
+.person[data-on] { background: var(--mai); color: var(--ink); }
 
 .toast { position: fixed; z-index: 100; left: 50%; top: calc(env(safe-area-inset-top) + 68px); translate: -50% 0; width: max-content; max-width: min(92vw, 460px); padding: 12px 18px; border-radius: 6px; background: var(--ink); color: #fff; font-weight: 500; text-align: center; border: 0; margin: 0; right: auto; bottom: auto; }
 .center { min-height: 100dvh; display: grid; place-content: center; justify-items: center; gap: 18px; padding: var(--gutter); text-align: center; }

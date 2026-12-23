@@ -1,6 +1,7 @@
 'use client';
 
 import { sound } from './engine/audio.js';
+import { GAMES, typeOfCode } from './catalog';
 import { realtime } from './realtime';
 import { addChat, commit, state, toast } from './store';
 import type { GameModule, GameType, Message, Player, Room, RoomConfig, User } from './types';
@@ -9,10 +10,14 @@ const SESSION_KEY = 'chat_heo_auth_session_v2';
 
 let game: GameModule | null = null;
 
-const loadGame = async (type: GameType): Promise<GameModule> =>
-  type === 'loto' ? (await import('./games/loto')).loto : (await import('./games/tienlen')).tienlen;
-
-const typeOfCode = (code: string): GameType => (code.startsWith('LOTO') ? 'loto' : 'tienlen');
+const loaders: Record<GameType, () => Promise<GameModule>> = {
+  loto: async () => (await import('./games/loto')).loto,
+  tienlen: async () => (await import('./games/tienlen')).tienlen,
+  binh: async () => (await import('./games/binh')).game,
+  baucua: async () => (await import('./games/baucua')).game,
+  cangua: async () => (await import('./games/cangua')).game
+};
+const loadGame = (type: GameType) => (loaders[type] ?? loaders.tienlen)();
 
 /* ------------------------------------------------------------------ identity */
 
@@ -137,14 +142,14 @@ export function createRoom(gameType: GameType, config: RoomConfig, asTv: boolean
   return enqueue(async () => {
     const user = state.user!;
     resetRoom();
-    const id = `${gameType === 'loto' ? 'LOTO' : 'HEO'}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const id = `${GAMES[gameType].prefix}-${Math.floor(1000 + Math.random() * 9000)}`;
     const room: Room = {
       ...config,
       id,
       gameType,
       hostId: user.id,
       hostName: user.name,
-        tvId: asTv ? user.id : null
+      tvId: asTv ? user.id : null
     };
     const [module] = await Promise.all([
       loadGame(gameType),
@@ -346,6 +351,7 @@ export function kickPlayer(player: Player) {
 }
 
 export const roomPlayers = () => game?.players() ?? [];
+export const nextMatch = () => game?.next();
 
 function receive(data: Message) {
   if (data.type === 'TABLE_SYNC_REPLY' && onSync) return onSync(data);

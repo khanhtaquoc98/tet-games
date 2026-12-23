@@ -16,7 +16,7 @@ const dialogs = {
   chat: dynamic(() => import('./dialogs/Chat')),
   results: dynamic(() => import('./dialogs/Results')),
   seat: dynamic(() => import('./tienlen/SeatDialog')),
-  player: dynamic(() => import('./tienlen/PlayerDialog'))
+  person: dynamic(() => import('./dialogs/Person'))
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {

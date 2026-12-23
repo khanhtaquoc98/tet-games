@@ -1,0 +1,51 @@
+.room { min-height: 100dvh; display: flex; flex-direction: column; }
+.body { flex: 1; display: grid; grid-template-columns: auto minmax(240px, 340px); justify-content: center; align-items: center; gap: clamp(16px, 4vw, 48px); padding: 14px var(--gutter) max(14px, env(safe-area-inset-bottom)); }
+.board { position: relative; width: min(100%, calc(100dvh - 100px)); min-width: min(100%, 440px); aspect-ratio: 1; padding: 0; background: var(--paper); color: var(--ink); }
+.body > .board { width: min(62vw, calc(100dvh - 100px)); }
+.grid { position: absolute; inset: 0; display: grid; grid-template: repeat(15, minmax(0, 1fr)) / repeat(15, minmax(0, 1fr)); }
+.cell { margin: 5%; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1.5px var(--ink-soft); }
+.cell[data-color] { background: color-mix(in srgb, var(--side) 38%, #fff); box-shadow: inset 0 0 0 2px var(--side); }
+.cell[data-start] { background: var(--side); }
+.lane { display: grid; place-items: center; border-radius: 3px; font: 400 clamp(.7rem, 1.7vmin, 1.1rem)/1 var(--numeral); color: var(--side); }
+.goal { margin: 5%; border-radius: 50%; background: var(--mai); box-shadow: inset 0 0 0 2px var(--ink); }
+
+.yard { position: relative; display: grid; align-content: start; min-width: 0; margin: 3%; padding: 7% 6%; border: 0; border-radius: 4px; background: var(--side); color: #fff; text-align: left; }
+.yard:disabled { cursor: default; }
+.yard span { min-width: 0; line-height: 1.3; }
+.yard > span { display: grid; }
+.yard b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(.95rem, 2.3vmin, 1.4rem); }
+.yard small { font-size: clamp(.78rem, 1.8vmin, 1rem); }
+.yard::after { content: ''; position: absolute; left: 10%; right: 10%; top: 64%; bottom: 13%; border-radius: 4px; background: rgb(255 255 255 / .82); }
+.yard[data-empty] { background: var(--paper-edge); color: var(--ink-soft); }
+.yard[data-turn] { box-shadow: 0 0 0 4px var(--mai), 0 0 0 6px var(--ink); z-index: 1; }
+
+/* One cell in size, moved in steps of its own width */
+.horse { position: absolute; left: 0; top: 0; z-index: 2; display: grid; place-items: center; width: calc(100% / 15); height: calc(100% / 15); padding: 0; border: 0; background: none; color: var(--side); transition: transform .11s linear; }
+.horse:disabled { cursor: default; }
+.horse svg { width: 88%; height: 94%; filter: drop-shadow(0 2px 1px rgb(0 0 0 / .4)); }
+.horse svg path:first-child { stroke-width: 2.6; }
+.horse:not(:disabled) { z-index: 3; }
+.horse:not(:disabled)::before { content: ''; position: absolute; inset: -12%; border-radius: 50%; background: var(--mai); box-shadow: 0 0 0 2px var(--ink); animation: call .7s ease-in-out infinite alternate; }
+/* Fingers are wider than a cell */
+.horse:not(:disabled)::after { content: ''; position: absolute; inset: -45%; }
+.horse:not(:disabled) svg { position: relative; }
+@keyframes call { from { transform: scale(.88); } to { transform: scale(1.1); } }
+
+.panel { display: grid; gap: 16px; }
+.roll { display: flex; align-items: center; gap: 16px; }
+.roll p { flex: 1; font-weight: 600; font-size: 1.1rem; line-height: 1.35; }
+.die { flex: none; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: 76px; height: 76px; padding: 10px; border-radius: 14px; background: #fff; box-shadow: 0 6px 0 #c5c9c0; }
+.die i { place-self: center; width: 13px; height: 13px; border-radius: 50%; }
+.die i[data-on] { background: var(--ink); }
+.die i[data-on][data-red] { background: var(--red); }
+.die[data-rolled] { animation: tumble .45s ease-out; }
+@keyframes tumble { from { transform: translateY(-26px) rotate(-220deg) scale(.8); } }
+.actions { display: grid; gap: 8px; }
+
+@media (max-width: 760px), (orientation: portrait) {
+  .body { grid-template-columns: minmax(0, 1fr); justify-items: center; align-content: start; gap: 16px; padding-inline: 8px; }
+  .body > .board { width: min(100%, calc(100dvh - 300px)); min-width: min(100%, 330px); }
+  .panel { width: 100%; max-width: 560px; padding-inline: 8px; }
+  .die { width: 64px; height: 64px; }
+  .actions { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+}

@@ -1,12 +1,12 @@
 'use client';
 
-import { memo, useEffect, useState } from 'react';
-import { sound } from '@/lib/engine/audio.js';
+import { memo } from 'react';
 import {
   addBot, isMyTurn, isWatching, mySeat, pass, play, seatCount, seatOrder, selection, setReady, startBlocker,
   startMatch, suggest, table, takeSeat, toggleCard, toggleSort
 } from '@/lib/games/tienlen';
 import { openDialog, useApp } from '@/lib/store';
+import { Clock } from '../Clock';
 import { RoomBar, Score } from '../ui';
 import css from './table.module.css';
 
@@ -22,19 +22,6 @@ const HandCard = memo(function HandCard({ id, imageId, name, selected }: { id: s
     </li>
   );
 });
-
-/** Ticks on its own, so the table does not re-render every second. */
-function Clock({ endsAt, mine }: { endsAt: number; mine: boolean }) {
-  const left = () => Math.max(0, Math.ceil((endsAt - Date.now()) / 1000));
-  const [seconds, setSeconds] = useState(left);
-  useEffect(() => {
-    const timer = setInterval(() => setSeconds(left()), 250);
-    return () => clearInterval(timer);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [endsAt]);
-  useEffect(() => { if (mine && seconds > 0 && seconds <= 5) sound.playTick(); }, [mine, seconds]);
-  return <em className={css.clock} data-low={seconds <= 5 || undefined}>{seconds}</em>;
-}
 
 function SeatView({ index, place }: { index: number; place: string }) {
   const { status, isHost } = useApp();
@@ -56,7 +43,7 @@ function SeatView({ index, place }: { index: number; place: string }) {
   return (
     <button
       type="button" className={css.seat} data-place={place} data-turn={turn || undefined} data-passed={passed || undefined}
-      disabled={!isHost || mine} onClick={() => openDialog('player', index)}
+      disabled={!isHost || mine} onClick={() => openDialog('person', seat.id)}
       aria-label={`${seat.name}, ${seat.roomScore} điểm${note ? `, ${note}` : ''}${turn ? ', đang tới lượt' : ''}`}
     >
       <span className={css.seatText}>

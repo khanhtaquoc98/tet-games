@@ -2,16 +2,49 @@
 
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { GAME_TYPES, GAMES } from '@/lib/catalog';
+import { FACES } from '@/lib/engine/baucua';
 import { realtime } from '@/lib/realtime';
 import { openDialog, useApp } from '@/lib/store';
 import type { GameType } from '@/lib/types';
 import { Gate } from './Gate';
+import { Horse } from './cangua/Horse';
 import css from './home.module.css';
 
 const TICKET = [[0, 19, 0, 32, 0, 58], [6, 0, 25, 0, 41, 0], [0, 12, 0, 37, 0, 90]];
 const FAN = [51, 0, 1, 40];
-const FILTERS: [GameType | 'all', string][] = [['all', 'Tất cả'], ['loto', 'Lô tô'], ['tienlen', 'Tiến lên']];
+const ROWS = [[51, 38, 25], [0, 12, 11, 10, 9], [13, 26, 39, 1, 14]];
+const FILTERS: [GameType | 'all', string][] = [['all', 'Tất cả'], ...GAME_TYPES.map((t): [GameType, string] => [t, GAMES[t].name])];
 const STATUS = { waiting: 'Đang chờ', playing: 'Đang chơi', finished: 'Vừa xong ván' };
+
+/* eslint-disable @next/next/no-img-element */
+function Picture({ type }: { type: GameType }) {
+  if (type === 'loto') return (
+    <span className={css.ticket} aria-hidden>
+      {TICKET.flat().map((n, i) => n ? <span key={i} className="cell"><span>{n}</span></span> : <i key={i} />)}
+    </span>
+  );
+  if (type === 'tienlen') return (
+    <span className={css.fan} aria-hidden>
+      {FAN.map(id => <img key={id} src={`/cards/${id}.webp`} width={127} height={177} alt="" />)}
+    </span>
+  );
+  if (type === 'binh') return (
+    <span className={css.rows} aria-hidden>
+      {ROWS.map((row, i) => <span key={i}>{row.map(id => <img key={id} src={`/cards/${id}.webp`} width={127} height={177} alt="" />)}</span>)}
+    </span>
+  );
+  if (type === 'baucua') return (
+    <span className={css.faces} aria-hidden>
+      {FACES.map(f => <img key={f.id} src={`/baucua/${f.id}.svg`} width={100} height={100} alt="" />)}
+    </span>
+  );
+  return (
+    <span className={css.stables} aria-hidden>
+      {[0, 1, 3, 2].map(color => <span key={color} data-color={color}><Horse /></span>)}
+    </span>
+  );
+}
 
 export function Home() {
   const { ready, user, rooms } = useApp();
@@ -20,7 +53,7 @@ export function Home() {
   if (!ready) return <main className="center" aria-busy="true" />;
   if (!user) return <Gate />;
 
-  const shown = rooms.filter(r => !r.isPrivate && (filter === 'all' || r.gameType === filter));
+  const shown = rooms.filter(r => !r.isPrivate && r.gameType in GAMES && (filter === 'all' || r.gameType === filter));
   return (
     <main className={css.home}>
       <header className={css.top}>
@@ -32,21 +65,13 @@ export function Home() {
 
       <h1>Hôm nay chơi gì?</h1>
       <div className={css.games}>
-        <button type="button" className={css.game} onClick={() => openDialog('create', 'loto')}>
-          <span className={css.ticket} aria-hidden>
-            {TICKET.flat().map((n, i) => n ? <span key={i} className="cell"><span>{n}</span></span> : <i key={i} />)}
-          </span>
-          <b>Mở bàn lô tô</b>
-          <span>Đến 16 người, có màn hình TV gọi số</span>
-        </button>
-        <button type="button" className={css.game} onClick={() => openDialog('create', 'tienlen')}>
-          <span className={css.fan} aria-hidden>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {FAN.map(id => <img key={id} src={`/cards/${id}.webp`} width={127} height={177} alt="" />)}
-          </span>
-          <b>Mở bàn tiến lên</b>
-          <span>2 đến 4 người, thiếu người thì thêm bot</span>
-        </button>
+        {GAME_TYPES.map(type => (
+          <button key={type} type="button" className={css.game} data-game={type} onClick={() => openDialog('create', type)}>
+            <Picture type={type} />
+            <b>{GAMES[type].name}</b>
+            <span>{GAMES[type].blurb}</span>
+          </button>
+        ))}
       </div>
 
       <form
@@ -81,10 +106,10 @@ export function Home() {
           {shown.map(r => (
             <li key={r.id}>
               <button type="button" className={`paper ${css.room}`} onClick={() => router.push(`/room/${r.id}`)}>
-                <i className={r.gameType === 'loto' ? css.red : css.black} aria-hidden>{r.gameType === 'loto' ? '90' : '2♥'}</i>
+                <i className={css[r.gameType]} aria-hidden>{GAMES[r.gameType].mark}</i>
                 <span>
                   <b>{r.name}</b>
-                  <small>{r.gameType === 'loto' ? 'Lô tô' : 'Tiến lên'} của {r.hostName}, {r.bet} điểm mỗi {r.gameType === 'loto' ? 'tờ' : 'ván'}</small>
+                  <small>{GAMES[r.gameType].name} của {r.hostName}, {r.bet} điểm mỗi {GAMES[r.gameType].per}</small>
                 </span>
                 <span className={css.count}><b>{r.playerCount}/{r.maxPlayers}</b><small>{STATUS[r.status] ?? STATUS.waiting}</small></span>
               </button>
