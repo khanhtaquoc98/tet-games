@@ -34,7 +34,7 @@ const BINH = [
 const POKER = [
   ['Chia bài', 'Mỗi người 2 lá riêng. Giữa bàn lật 3 lá, rồi 1 lá, rồi 1 lá nữa. Ghép 5 lá mạnh nhất trong 7 lá.'],
   ['Mù', 'Hai người ngồi sau người chia (D) đặt trước mù nhỏ và mù lớn. Chỗ chia chuyển một người sau mỗi ván.'],
-  ['Tới lượt', 'Bỏ bài, theo cho bằng mức cao nhất, hoặc tố thêm. Chưa ai đặt thì được xem miễn phí. Muốn tố thì chọn mức (thấp nhất, ½ hũ, bằng hũ, gấp đôi hũ, All-in) hoặc kéo thanh trượt, rồi bấm nút Tố. All-in là đặt hết chip.'],
+  ['Tới lượt', 'Bỏ bài, theo cho bằng mức cao nhất, hoặc tố thêm. Chưa ai đặt thì được xem miễn phí. Tố x1 là mức tố nhỏ nhất, x2 và x3 gấp đôi, gấp ba mức đó. All-in là đặt hết chip, bấm hai lần để chắc.'],
   ['All-in', 'Hết chip vẫn ở lại tới cuối, nhưng chỉ ăn phần hũ mà mình đã góp đủ.'],
   ['Thứ tự', 'Mậu thầu, đôi, thú, sám, sảnh, thùng, cù lũ, tứ quý, thùng phá sảnh. A lớn nhất, và làm lá 1 trong sảnh A 2 3 4 5. Bằng nhau thì chia hũ.'],
   ['Chip', 'Mọi người được phát số chip như nhau, chọn lúc mở bàn. Chip nhỏ nhất là 5, nên mọi mức đặt đều chẵn 5. Hết ván, chip lẻ tự đổi sang chip lớn.'],

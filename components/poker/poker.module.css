@@ -60,7 +60,7 @@
 .hand > :last-child { transform: rotate(5deg); }
 .hand[data-out] { opacity: .4; }
 
-.controls { position: sticky; z-index: 3; bottom: 0; display: grid; align-content: end; min-height: 152px; margin: 0 -8px; padding: 6px 10px max(10px, env(safe-area-inset-bottom)); background: var(--shutter); }
+.controls { position: sticky; z-index: 3; bottom: 0; display: grid; align-content: end; min-height: 134px; margin: 0 -8px; padding: 6px 10px max(10px, env(safe-area-inset-bottom)); background: var(--shutter); }
 .start { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
 .start > button { flex: 1 1 0; padding-inline: 8px; border-radius: 12px; }
 .actions { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -68,15 +68,12 @@
 .actions svg { flex: none; width: 21px; height: 21px; }
 .actions .fold { background: #e5484d; color: #fff; }
 .actions .call { background: #fff; color: #16181d; }
-.actions .raise { background: #3f78e8; color: #fff; }
-.levels { flex: 1 0 100%; display: grid; grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr)); gap: 6px; }
-.levels button, .amount { min-width: 0; min-height: 40px; padding: 2px; border: 1px solid transparent; border-radius: 10px; background: var(--shutter-deep); color: var(--on-shutter-soft); font-size: .92rem; white-space: nowrap; }
-.levels button[aria-pressed='true'] { border-color: var(--blue); background: #22355f; color: #fff; font-weight: 600; }
-.amount { display: none; width: 100%; border-color: var(--shutter-line); color: #fff; font-weight: 600; text-align: center; }
-.slider { flex: 1 0 100%; height: 26px; margin: 0; appearance: none; -webkit-appearance: none; background: linear-gradient(90deg, var(--blue) var(--p), #3a3f4c 0) center / 100% 6px no-repeat; cursor: pointer; touch-action: pan-y; }
-.slider::-webkit-slider-thumb { -webkit-appearance: none; width: 24px; height: 24px; border: 2px solid #fff; border-radius: 50%; background: var(--blue); }
-.slider::-moz-range-thumb { width: 20px; height: 20px; border: 2px solid #fff; border-radius: 50%; background: var(--blue); }
-.slider:disabled { opacity: .5; }
+.raises { flex: 1 0 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.raises button { display: grid; place-content: center; justify-items: center; min-width: 0; min-height: 54px; padding: 4px 2px; border: 0; border-radius: 12px; background: #3f78e8; color: #fff; font-weight: 700; line-height: 1.3; white-space: nowrap; }
+.raises button:disabled { opacity: .4; }
+.raises small { font-size: .88rem; font-weight: 600; }
+.raises .allin { background: #7a4bc0; }
+.raises .allin[data-sure] { box-shadow: inset 0 0 0 3px #fff; }
 .leave { display: none; }
 
 /* Short phones: the browser bars take a lot */
@@ -88,16 +85,16 @@
   .box { min-height: 56px; padding-block: 3px; }
   .seat[data-mine] .box { min-height: 44px; }
   .actions { gap: 5px 8px; }
-  .actions > button { min-height: 50px; }
-  .controls { min-height: 138px; padding-bottom: 8px; }
+  .actions > button, .raises button { min-height: 50px; }
+  .controls { min-height: 120px; padding-bottom: 8px; }
   .text { min-height: 1.35em; line-height: 1.35; }
 }
 
 @media (max-width: 759px) { .controls:has(.start) { min-height: 0; } }
 @media (max-width: 359px) {
-  .levels { gap: 4px; }
-  .levels button { font-size: .8rem; }
-  .actions > button { font-size: .86rem; }
+  .raises { gap: 5px; }
+  .raises button, .actions > button { font-size: .86rem; }
+  .raises small { font-size: .78rem; }
 }
 
 /* Wide: seats round one oval. Place 0 is me at the bottom, then clockwise */
@@ -147,10 +144,9 @@
   .winner { display: none; }
   .controls { position: static; align-content: center; width: min(100%, 780px); min-height: 150px; margin: 0 auto; padding: 0; }
   .actions { gap: 8px 14px; }
+  .raises { gap: 14px; }
+  .raises button { min-height: 58px; font-size: 1.06rem; }
   .actions > button { flex-direction: row; gap: 9px; min-height: 58px; font-size: 1.06rem; }
-  .levels { grid-template-columns: repeat(5, minmax(0, 1fr)) 1.7fr; gap: 10px; }
-  .levels button, .amount { min-height: 44px; font-size: 1rem; }
-  .amount { display: block; }
   .start { flex-wrap: nowrap; }
   .start > button { flex: 0 1 250px; }
 }
@@ -183,6 +179,8 @@
   .hand { --w: 50px; }
   .text { align-self: center; font-size: .88rem; line-height: 1.25; }
   .controls { position: static; align-content: center; min-height: 0; margin: 0; padding: 0; }
+  .raises { gap: 6px; }
+  .raises button { font-size: .88rem; }
+  .raises small { font-size: .78rem; }
   .actions > button { min-height: 52px; font-size: .84rem; }
-  .levels button { font-size: .8rem; }
 }
