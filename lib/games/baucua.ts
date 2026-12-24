@@ -2,6 +2,7 @@
 
 import { sound } from '../engine/audio.js';
 import { payout, rollDice } from '../engine/baucua';
+import { groupBy } from '../engine/tour';
 import { state } from '../store';
 import type { Player } from '../types';
 import { Board, type BoardData } from './board';
@@ -23,7 +24,7 @@ const LIMIT = 20;
 const noBets = () => [0, 0, 0, 0, 0, 0];
 export const totalOf = (bets: number[]) => bets.reduce((a, b) => a + b, 0);
 
-export const baucua = new Board<Bettor, Data>({
+export const baucua: Board<Bettor, Data> = new Board<Bettor, Data>({
   create: () => ({ status: 'waiting', players: [], endsAt: 0, results: null, phase: 'idle', bankerId: null, dice: null, round: 0 }),
   seat(player, data) {
     // A person takes the bank over from a bot that sat down first
@@ -35,6 +36,8 @@ export const baucua = new Board<Bettor, Data>({
   act(player, action) {
     const { data } = baucua;
     const isBanker = player.id === data.bankerId;
+    // In a tour the clock opens the bowl, or the banker could do it before anyone has placed a chip
+    if (state.room!.tour && !['bet', 'clear'].includes(action.t)) return;
     if (action.t === 'bet') {
       const face = Number(action.face);
       const amount = Number(action.amount);
@@ -60,6 +63,14 @@ export const baucua = new Board<Bettor, Data>({
   resume() {
     if (baucua.data.phase === 'bet') countdown();
     else if (baucua.data.phase === 'result') autoStart();
+  },
+  tour: {
+    start() {
+      // Everyone is banker in turn
+      if (baucua.data.round) passBank();
+      shake();
+    },
+    outcome: () => ({ places: groupBy(baucua.data.players, p => p.roomScore) })
   },
   changed(before, after) {
     if (!before) return;
@@ -127,6 +138,7 @@ function open() {
 
 /** A bot does not press buttons. */
 function autoStart() {
+  if (state.room!.tour) return;
   if (baucua.find(baucua.data.bankerId)?.isBot) baucua.later(6000, () => {
     if (baucua.find(baucua.data.bankerId)?.isBot && baucua.data.phase !== 'bet') shake();
   });

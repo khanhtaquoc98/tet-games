@@ -80,6 +80,13 @@ const COVUA = [
   ['Thắng', 'Chiếu hết vua. Đầu hàng, hết giờ hoặc rời bàn là thua.'],
   ['Hòa', 'Hết nước đi mà không bị chiếu, lặp lại thế cờ 3 lần, 50 nước không ăn quân và không đi tốt, không đủ quân chiếu hết, hoặc hai bên đồng ý.']
 ];
+const TOUR = [
+  ['Chương trình', 'Chủ tour chọn các game, số ván và cách tính điểm của từng game.'],
+  ['Bắt cặp', 'Trước mỗi game, máy xếp người ngẫu nhiên: game 2 người thành từng cặp, game 4 người thành từng bàn. Lẻ một người thì người đó may mắn được thắng luôn cả game.'],
+  ['Điểm', 'Game 2 người: thắng +1. Game 4 người: nhất +3, nhì +2, ba +1, bét 0, tính theo từng ván. Poker và bầu cua xếp hạng một lần sau ván cuối, thắng được bao nhiêu người thì +bấy nhiêu. Chủ tour đổi được các số này.'],
+  ['Xem ké', 'Đánh xong sớm, được miễn hoặc vào sau thì bấm Xem để coi bàn khác đang chơi. Người xem không thấy bài úp.'],
+  ['Rời giữa chừng', 'Mất kết nối quá 40 giây hoặc rời tour thì đối thủ được tính thắng. Quay lại vẫn giữ điểm cũ, chơi tiếp từ game sau.']
+];
 const RULES: Record<GameType, string[][]> = { loto: LOTO, tienlen: TIENLEN, binh: BINH, poker: POKER, baucua: BAUCUA, cangua: CANGUA, oanquan: OANQUAN, caro: CARO, cotuong: COTUONG, covua: COVUA };
 
 function List({ items }: { items: string[][] }) {
@@ -91,9 +98,10 @@ function List({ items }: { items: string[][] }) {
 }
 
 export default function Rules() {
-  const { room } = useApp();
+  const { room, tour } = useApp();
   return (
     <Sheet title="Luật chơi">
+      {(!room || room.tour) && <details name="rules" open={!!tour && !room}><summary>Tour nhiều game</summary><List items={TOUR} /></details>}
       {room ? <List items={RULES[room.gameType]} /> : GAME_TYPES.map(type => (
         <details key={type} name="rules">
           <summary>{GAMES[type].name}</summary>

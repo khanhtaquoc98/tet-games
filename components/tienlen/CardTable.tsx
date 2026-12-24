@@ -6,7 +6,7 @@ import {
   startMatch, suggest, table, takeSeat, toggleCard, toggleSort
 } from '@/lib/games/tienlen';
 import { stakePer } from '@/lib/catalog';
-import { openDialog, useApp } from '@/lib/store';
+import { openDialog, untilStart, useApp } from '@/lib/store';
 import { Clock } from '../Clock';
 import { RoomBar, Score } from '../ui';
 import css from './table.module.css';
@@ -25,12 +25,12 @@ const HandCard = memo(function HandCard({ id, imageId, name, selected }: { id: s
 });
 
 function SeatView({ index, place: side }: { index: number; place: string }) {
-  const { status, isHost } = useApp();
+  const { status, isBoss: isHost, viewer, room } = useApp();
   const seat = table.seats[index];
   const bubble = table.bubbles[index];
   const playing = status === 'playing';
   if (!seat) {
-    if (side === 'bottom' && !isWatching()) return null;
+    if ((side === 'bottom' && !isWatching()) || viewer || room!.tour) return null;
     return (
       <button type="button" className={`${css.seat} ${css.empty}`} data-place={side} disabled={playing} onClick={() => (isWatching() ? takeSeat(index) : openDialog('seat', index))}>
         {isWatching() ? 'Ngồi vào đây' : 'Ghế trống'}
@@ -43,7 +43,7 @@ function SeatView({ index, place: side }: { index: number; place: string }) {
   const out = place >= 0 ? `Về ${PLACES[place]}` : frozen ? 'Cóng' : '';
   const passed = playing && (!!out || table.passed.has(index));
   const mine = index === table.mySeat;
-  const note = out || (seat.away ? 'Mất kết nối' : '') || (playing ? (passed ? 'Bỏ lượt' : mine ? '' : `${seat.cardCount} lá`) : seat.isHost ? 'Chủ phòng' : seat.isReady ? 'Sẵn sàng' : 'Chưa sẵn sàng');
+  const note = out || (seat.away ? 'Mất kết nối' : '') || (playing ? (passed ? 'Bỏ lượt' : mine ? '' : `${seat.cardCount} lá`) : room!.tour ? '' : seat.isHost ? 'Chủ phòng' : seat.isReady ? 'Sẵn sàng' : 'Chưa sẵn sàng');
   return (
     <button
       type="button" className={css.seat} data-place={side} data-turn={turn || undefined} data-passed={passed || undefined}
@@ -62,7 +62,7 @@ function SeatView({ index, place: side }: { index: number; place: string }) {
 }
 
 function Middle() {
-  const { status, isHost, room } = useApp();
+  const { status, isBoss: isHost, room, viewer } = useApp();
   if (table.dealing) return <p className={css.dealing}>{table.dealing === 'shuffle' ? 'Đang xáo bài' : 'Đang chia bài'}</p>;
   if (status === 'playing') {
     const { pile, trick } = table;
@@ -77,6 +77,8 @@ function Middle() {
       </div>
     );
   }
+  if (room!.tour) return <p>{untilStart('')}</p>;
+  if (viewer) return <p>Bạn đang xem bàn này.</p>;
   if (isWatching()) return <p>Bạn đang xem. Bấm vào ghế trống để chơi.</p>;
   if (!isHost) {
     return mySeat()?.isReady
@@ -94,7 +96,7 @@ function Middle() {
 }
 
 export default function CardTable({ onLeave }: { onLeave: () => void }) {
-  const { room, isHost, status } = useApp();
+  const { room, isBoss: isHost, status } = useApp();
   const playing = status === 'playing';
   const choice = selection();
   const myPlace = table.done.indexOf(table.mySeat);

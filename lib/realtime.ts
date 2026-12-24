@@ -48,6 +48,10 @@ function presenceOf(channel: RealtimeChannel): Announce {
  * Lobby discovery and room messages. Two transports carry the same messages: Supabase between
  * devices, BroadcastChannel between tabs of one browser. `mid` drops the copy that arrives second.
  */
+// One connection for the whole page: a tour and its table are two channels on it
+let client: Promise<SupabaseClient | null> | null = null;
+let supabase: SupabaseClient | null = null;
+
 class Realtime {
   onMessage: Handler = () => {};
   onRooms: (rooms: RoomSummary[]) => void = () => {};
@@ -61,8 +65,6 @@ class Realtime {
   isRoomOnline = false;
   presence: PresenceMeta[] = [];
 
-  private client: Promise<SupabaseClient | null> | null = null;
-  private supabase: SupabaseClient | null = null;
   private lobby: RealtimeChannel | null = null;
   private lobbyTabs: BroadcastChannel | null = null;
   private channel: RealtimeChannel | null = null;
@@ -85,11 +87,11 @@ class Realtime {
 
   /** The Supabase client is its own chunk, fetched after the first paint. */
   private connect() {
-    this.client ??= (async () => {
+    client ??= (async () => {
       if (!URL || !KEY) return null;
       try {
         const { createClient } = await import('@supabase/supabase-js');
-        this.supabase = createClient(URL, KEY, {
+        supabase = createClient(URL, KEY, {
           auth: { persistSession: false, autoRefreshToken: false },
           // Browsers slow down timers of a covered or background window. Heartbeats from a worker keep it connected
           realtime: { worker: typeof Worker !== 'undefined' }
@@ -97,9 +99,9 @@ class Realtime {
       } catch (err) {
         console.warn('[realtime] Supabase client unavailable', err);
       }
-      return this.supabase;
+      return supabase;
     })();
-    return this.client;
+    return client;
   }
 
   /* ---------------------------------------------------------------- lobby */
@@ -288,7 +290,7 @@ class Realtime {
   }
 
   /** Newcomers look for the host in the presence list, so it has to follow the role. */
-  setHost(isHost: boolean, room: Room) {
+  setHost(isHost: boolean, room?: Room) {
     if (!this.me) return;
     this.me = { ...this.me, isHost, room: isHost ? room : undefined };
     this.trackMe();
@@ -347,8 +349,10 @@ class Realtime {
     if (!channel && !tabs) return;
     await new Promise(r => setTimeout(r, 60)); // let the goodbye messages out first
     tabs?.close();
-    if (channel) await this.supabase?.removeChannel(channel).catch(() => {});
+    if (channel) await supabase?.removeChannel(channel).catch(() => {});
   }
 }
 
 export const realtime = new Realtime();
+/** The channel of the tour itself, open while people sit at its tables. */
+export const tourLink = new Realtime();

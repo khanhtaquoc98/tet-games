@@ -7,37 +7,11 @@ import { useCallback, useEffect, useRef } from 'react';
 import { joinRoom, leaveRoom } from '@/lib/app';
 import { typeOfCode } from '@/lib/catalog';
 import { useApp } from '@/lib/store';
-import type { GameType } from '@/lib/types';
 import { ChatCorner } from './ChatPanel';
 import { Gate } from './Gate';
 import css from './chat.module.css';
+import { load, screens } from './screens';
 import { CodeCells } from './ui';
-
-type Screen = React.ComponentType<{ onLeave: () => void }>;
-const load: Record<GameType, () => Promise<{ default: Screen }>> = {
-  loto: () => import('./loto/LotoRoom'),
-  tienlen: () => import('./tienlen/CardTable'),
-  binh: () => import('./binh/BinhRoom'),
-  poker: () => import('./poker/PokerRoom'),
-  baucua: () => import('./baucua/BauCuaRoom'),
-  cangua: () => import('./cangua/CaNguaRoom'),
-  oanquan: () => import('./duel/OAnQuanRoom'),
-  caro: () => import('./duel/CaroRoom'),
-  cotuong: () => import('./duel/CoTuongRoom'),
-  covua: () => import('./duel/CoVuaRoom')
-};
-const screens: Record<GameType, Screen> = {
-  loto: dynamic(load.loto),
-  tienlen: dynamic(load.tienlen),
-  binh: dynamic(load.binh),
-  poker: dynamic(load.poker),
-  baucua: dynamic(load.baucua),
-  cangua: dynamic(load.cangua),
-  oanquan: dynamic(load.oanquan),
-  caro: dynamic(load.caro),
-  cotuong: dynamic(load.cotuong),
-  covua: dynamic(load.covua)
-};
 
 const failures = {
   offline: ['Không kết nối được máy chủ', 'Kiểm tra mạng rồi thử lại. Nếu vẫn không được, máy chủ của trò chơi đang tạm dừng.'],
@@ -46,17 +20,25 @@ const failures = {
   silent: ['Chủ phòng chưa trả lời', 'Mở lại màn hình TV hoặc máy của chủ phòng, đừng để máy ngủ, rồi thử lại.']
 };
 
+const TourGate = dynamic(() => import('./tour/TourGate'));
+
 export function RoomGate({ code }: { code: string }) {
+  return code.startsWith('TOUR-') ? <TourGate code={code} /> : <Room code={code} />;
+}
+
+function Room({ code }: { code: string }) {
   const { ready, user, phase, room, docked } = useApp();
   const router = useRouter();
   const inside = useRef(false);
   const leaveTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const signedIn = !!user;
 
-  const join = useCallback(() => {
+  const join = useCallback((asViewer = false) => {
     // The screen downloads while the room is being found
     void load[typeOfCode(code)]();
-    void joinRoom(code, new URLSearchParams(window.location.search).get('tv') === '1');
+    const query = new URLSearchParams(window.location.search);
+    if (asViewer) window.history.replaceState(null, '', `/room/${code}?xem=1`);
+    void joinRoom(code, query.get('tv') === '1', asViewer || query.get('xem') === '1');
   }, [code]);
 
   useEffect(() => {
@@ -76,10 +58,10 @@ export function RoomGate({ code }: { code: string }) {
   if (ready && !user) return <Gate code={code} />;
   if (phase === 'joined' && room?.id === code) {
     const leave = () => router.push('/');
-    const Room = screens[room.gameType] ?? screens.tienlen;
+    const Table = screens[room.gameType] ?? screens.tienlen;
     return (
       <div className={css.shell} data-room={room.gameType} data-docked={docked || undefined}>
-        <Room onLeave={leave} />
+        <Table onLeave={leave} />
         <ChatCorner />
       </div>
     );
@@ -92,7 +74,8 @@ export function RoomGate({ code }: { code: string }) {
         <h1>{title}</h1>
         <p style={{ maxWidth: '42ch' }}>{help}</p>
         <div className="row">
-          <button type="button" className="btn btn-main" onClick={join}>Thử lại</button>
+          <button type="button" className="btn btn-main" onClick={() => join()}>Thử lại</button>
+          {phase === 'full' && <button type="button" className="btn" onClick={() => join(true)}>Vào xem</button>}
           <Link className="btn" href="/">Về sảnh</Link>
         </div>
       </main>

@@ -35,6 +35,8 @@ export interface Room extends RoomConfig {
   tvId: string | null;
   /** Goes up each time the host changes, so a host that was away knows it was replaced. */
   term?: number;
+  /** A table of a tour: only these people play here, and rounds start by themselves. */
+  tour?: { code: string; seats: { id: string; name: string; isBot: boolean }[] };
 }
 
 export interface RoomSummary {
@@ -49,6 +51,8 @@ export interface RoomSummary {
   playerCount: number;
   isPrivate: boolean;
   status: GameStatus;
+  /** A tour, whose first game is `gameType`. */
+  tour?: { games: GameType[] };
   source?: string;
   updatedAt?: number;
 }
@@ -74,6 +78,7 @@ export interface Seat extends Player {
 }
 
 export interface MatchResult {
+  id?: string;
   name: string;
   rankName: string;
   metricText: string;
@@ -85,6 +90,13 @@ export interface MatchResult {
 /** Anything sent over the room channel. The fields depend on `type`. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type Message = { type: string; [key: string]: any };
+
+/** How a tour runs a game: the host of the table starts rounds and reads who came first. */
+export interface TableTour {
+  start(): void;
+  /** After a round: best first, people on the same place together. `over`: no more rounds are possible. */
+  outcome(): { places: string[][]; over?: boolean };
+}
 
 /** One per game. Loaded on demand, so a loto phone never downloads the card game and vice versa. */
 export interface GameModule {
@@ -105,6 +117,7 @@ export interface GameModule {
   /** Host: this device is the shared screen now, not a player. */
   tvArrived?(id: string): void;
   reconnected?(): void;
+  tour: TableTour;
   /** The button under the results: on to the next match. */
   next(): void;
   handlers: Record<string, (data: Message) => void>;

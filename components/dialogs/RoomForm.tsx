@@ -70,7 +70,7 @@ export default function RoomForm() {
           {info.modes && <Select wide label={info.modes.label} name="mode" value={mode} options={info.modes.options} onChange={v => setMode(String(v))} />}
           {isPoker ? (
             <>
-              <Select label="Chip phát lúc đầu" name="stack" value={stack} options={STACKS.map(n => [n, `${n.toLocaleString('vi-VN')} chip`])} onChange={v => setStack(Number(v))} />
+              <Select label="Số tiền phát lúc đầu" name="stack" value={stack} options={STACKS.map(n => [n, `${n.toLocaleString('vi-VN')} chip`])} onChange={v => setStack(Number(v))} />
               {/* The usual blinds for this many chips, until chosen otherwise */}
               <Select key={stack} label="Mù nhỏ / mù lớn" name="bet" value={editing && editing.stack === stack ? editing.bet : stack / 200} options={STACKS.map(n => [n / 200, `${n / 200} / ${n / 100}`])} />
             </>

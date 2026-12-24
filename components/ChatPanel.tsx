@@ -6,6 +6,7 @@ import { openDialog, useApp } from '@/lib/store';
 import css from './chat.module.css';
 
 const SHOUTS = {
+  tour: ['Vô lẹ đi!', 'Ai dám đấu?', 'Hên quá trời!', 'Hay quá!'],
   loto: ['Đang cân nè!', 'Gọi lẹ đi!', 'Trời ơi hụt rồi!', 'Chúc mừng nha!'],
   tienlen: ['Chặt nè!', 'Đánh lẹ đi!', 'Thối heo rồi!', 'Hay quá!'],
   poker: ['All-in luôn!', 'Dám theo không?', 'Bịp hả?', 'Hay quá!'],
@@ -19,9 +20,9 @@ const SHOUTS = {
 };
 
 export function ChatPanel() {
-  const { chat, room, user } = useApp();
+  const { chat, room, tour, user } = useApp();
   const list = useRef<HTMLUListElement>(null);
-  const game = room?.gameType ?? 'loto';
+  const game = room?.gameType ?? (tour ? 'tour' : 'loto');
   const following = useRef(true); // false while reading older messages
   const last = chat.at(-1);
   // Scrolls the list only, never the page behind it
@@ -56,7 +57,7 @@ export function ChatPanel() {
           e.currentTarget.reset();
         }}
       >
-        <input className="input" name="text" aria-label="Tin nhắn" placeholder="Nhắn cả phòng" maxLength={200} autoComplete="off" />
+        <input className="input" name="text" aria-label="Tin nhắn" placeholder={tour ? 'Nhắn cả tour' : 'Nhắn cả phòng'} maxLength={200} autoComplete="off" />
         <button className="btn btn-main">Gửi</button>
       </form>
     </div>

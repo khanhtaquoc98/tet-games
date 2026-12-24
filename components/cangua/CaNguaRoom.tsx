@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { GATE, type Move } from '@/lib/engine/cangua';
 import { cangua, myMoves, type Rider } from '@/lib/games/cangua';
-import { openDialog, useApp } from '@/lib/store';
+import { openDialog, untilStart, useApp } from '@/lib/store';
 import { Clock } from '../Clock';
 import { RoomBar, Score } from '../ui';
 import { Horse } from './Horse';
@@ -33,7 +33,7 @@ function Mine({ me }: { me: Rider }) {
 }
 
 function Table({ onLeave }: { onLeave: () => void }) {
-  const { room, isHost, status } = useApp();
+  const { room, isBoss: isHost, status, viewer } = useApp();
   const { data } = cangua;
   const { players, phase, turnId, die, rolls, note, endsAt } = data;
   const me = cangua.me();
@@ -45,7 +45,7 @@ function Table({ onLeave }: { onLeave: () => void }) {
   const pick = (move: Move) => cangua.act({ t: 'move', horse: move.horse });
 
   const message = !playing
-    ? (players.length < 2 ? 'Cần ít nhất 2 người.' : isHost ? 'Đủ người rồi, bắt đầu được.' : 'Chờ chủ phòng bắt đầu.')
+    ? (players.length < 2 ? 'Cần ít nhất 2 người.' : isHost ? 'Đủ người rồi, bắt đầu được.' : untilStart('Chờ chủ phòng bắt đầu.'))
     : note || (!mine ? `Tới lượt ${turn?.name ?? ''}` : phase === 'roll' ? 'Tới lượt bạn, đổ xúc xắc đi' : phase === 'move' ? `Đổ được ${die}, chọn ngựa để đi` : `Đổ được ${die}`);
 
   return (
@@ -54,7 +54,7 @@ function Table({ onLeave }: { onLeave: () => void }) {
         detail={`${room!.bet} điểm mỗi ván`} onLeave={onLeave}
         items={[
           isHost && !playing && { label: 'Cài đặt phòng', run: () => openDialog('settings') },
-          !playing && !room!.tvId && { label: 'Dùng máy này làm màn hình TV', run: () => cangua.toggleTv() }
+          !playing && !room!.tvId && !viewer && !room!.tour && { label: 'Dùng máy này làm màn hình TV', run: () => cangua.toggleTv() }
         ]}
       />
       <div className={css.body} data-remote={remote || undefined}>
@@ -73,7 +73,7 @@ function Table({ onLeave }: { onLeave: () => void }) {
             {moves.map(move => (
               <button key={move.horse} type="button" className="btn btn-main" onClick={() => pick(move)}>{remote && `Ngựa ${move.horse + 1}: `}{describe(move, me!.horses[move.horse])}</button>
             ))}
-            {playing && !me && <p>Ván đang chơi. Hết ván bạn sẽ được vào nếu còn chỗ.</p>}
+            {playing && !me && <p>{viewer || room!.tour ? 'Bạn đang xem bàn này.' : 'Ván đang chơi. Hết ván bạn sẽ được vào nếu còn chỗ.'}</p>}
           </div>
         </section>
       </div>

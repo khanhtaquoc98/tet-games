@@ -3,8 +3,8 @@
 import { sound } from '../engine/audio.js';
 import { publishRoom } from '../app';
 import { realtime } from '../realtime';
-import { addChat, commit, state, toast } from '../store';
-import type { GameModule, GameStatus, MatchResult, Message, Player } from '../types';
+import { addChat, commit, isPresent, state, toast } from '../store';
+import type { GameModule, TableTour, GameStatus, MatchResult, Message, Player } from '../types';
 
 export interface BoardData<P extends Player = Player> {
   status: GameStatus;
@@ -28,6 +28,7 @@ interface Spec<P extends Player, D extends BoardData<P>> {
   standIn?(action: Action): P | null;
   /** Timers died with the previous host: pick the match up where it stands. */
   resume(): void;
+  tour: TableTour;
   /** Every device, after each change: sounds and local state. */
   changed?(before: D | null, after: D): void;
 }
@@ -49,6 +50,8 @@ export class Board<P extends Player, D extends BoardData<P>> {
   private askedAt = 0;
   /** This device is the table everyone looks at, and holds no seat. */
   tv = false;
+  /** Tour tables: points of people who lost their seat, for when they come back. */
+  private kept = new Map<string, number>();
   private chairs = new Map<string, ReturnType<typeof setTimeout>>();
 
   constructor(private spec: Spec<P, D>) {
@@ -154,6 +157,7 @@ export class Board<P extends Player, D extends BoardData<P>> {
     this.chairs.delete(id);
     if (!player) return;
     this.data.players = this.data.players.filter(p => p !== player);
+    this.kept.set(id, player.roomScore);
     if (!state.isHost) return;
     this.spec.left(player);
     this.push();
@@ -168,10 +172,25 @@ export class Board<P extends Player, D extends BoardData<P>> {
       delete known.away;
       this.push();
     }
+    if (state.room?.tour) {
+      if (known || !this.seatOf(player.id) || !this.spec.isOpen(this.data)) return;
+      this.seatTour(player.id);
+      return this.push();
+    }
     if (known || !this.hasFreeSeat() || !this.spec.isOpen(this.data)) return;
     this.data.players.push(this.spec.seat(player, this.data));
     addChat('Phòng', `${player.name} đã vào bàn.`);
     this.push();
+  }
+
+  private seatOf = (id: string) => state.room!.tour!.seats.find(s => s.id === id);
+
+  /** Everyone of the table has a seat from the start; whoever is late plays by the clock. */
+  private seatTour(only?: string) {
+    state.room!.tour!.seats.filter(s => !this.find(s.id) && (only ? s.id === only : isPresent(s.id))).forEach(s => {
+      const player = { ...s, isHost: false, roomScore: this.kept.get(s.id) ?? 0 };
+      this.data.players.push(this.spec.seat(player, this.data));
+    });
   }
 
   private startBeat() {
@@ -230,7 +249,7 @@ export class Board<P extends Player, D extends BoardData<P>> {
       this.askedAt = Date.now();
       return realtime.send({ type: 'CHECK_IN', playerId: state.user!.id, player: null, isTv: true });
     }
-    if (this.me() || !this.hasFreeSeat() || !this.spec.isOpen(this.data) || Date.now() - this.askedAt < 1500) return;
+    if (state.viewer || this.me() || !this.hasFreeSeat() || !this.spec.isOpen(this.data) || Date.now() - this.askedAt < 1500) return;
     this.askedAt = Date.now();
     realtime.send({ type: 'BOARD_JOIN', player: this.player() });
   }
@@ -244,10 +263,12 @@ export class Board<P extends Player, D extends BoardData<P>> {
       this.last = null;
       this.askedAt = 0;
       this.tv = false;
+      this.kept.clear();
     },
     initHost: () => {
       this.tv = state.room!.tvId === state.user!.id;
-      if (!this.tv) this.data.players.push(this.spec.seat(this.player(), this.data));
+      if (state.room!.tour) this.seatTour();
+      else if (!this.tv) this.data.players.push(this.spec.seat(this.player(), this.data));
       this.settle();
       this.startBeat();
     },
@@ -279,6 +300,13 @@ export class Board<P extends Player, D extends BoardData<P>> {
       this.data.players.filter(p => p.away).forEach(p => this.keepChair(p));
       this.spec.resume();
       this.push();
+    },
+    tour: {
+      start: () => {
+        if (this.spec.isOpen(this.data)) this.seatTour();
+        this.spec.tour.start();
+      },
+      outcome: () => this.spec.tour.outcome()
     },
     next: () => { if (state.isHost) this.act({ t: 'start' }); },
     handlers: {

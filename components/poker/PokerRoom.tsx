@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { sound } from '@/lib/engine/audio.js';
 import { best, change, handName } from '@/lib/engine/poker';
 import { choices, inTour, isOut, isSeen, poker, send, showRanking, stack, total, type Gambler } from '@/lib/games/poker';
-import { openDialog, useApp } from '@/lib/store';
+import { openDialog, untilStart, useApp } from '@/lib/store';
 import { Clock } from '../Clock';
 import { RoomBar, Score, Sheet } from '../ui';
 import { Amount, Card, Chip, n } from './cards';
@@ -42,7 +42,7 @@ function Ring({ endsAt, mine }: { endsAt: number; mine: boolean }) {
 const handOf = (p: Gambler) => (poker.data.board.length ? handName(best([...p.cards, ...poker.data.board])) : '');
 
 function Seat({ player, place, mine, hidden }: { player: Gambler; place: number; mine: boolean; hidden: boolean }) {
-  const { isHost } = useApp();
+  const { isBoss: isHost } = useApp();
   const { data } = poker;
   const turn = data.turnId === player.id;
   const dealt = player.cards.length > 0 && data.phase !== 'idle';
@@ -108,6 +108,7 @@ function Ask({ title, text, yes, onYes, onClose }: { title: string; text: string
 function Actions() {
   const can = choices();
   const { data } = poker;
+  const tour = !!useApp().room!.tour;
   const at = `${data.hands} ${data.board.length} ${data.high}`;
   const [sure, setSure] = useState(''); // the bet being answered, so the question goes away when that changes
   if (!can) return null;
@@ -133,7 +134,7 @@ function Actions() {
       <button type="button" className={css.fold} onClick={() => send('fold')}><Icon name="fold" />Bỏ bài</button>
       <button type="button" className={css.call} onClick={() => (callsAll ? setSure(at) : send('call'))}><Icon name={can.call ? 'call' : 'check'} />{can.call ? `Theo ${n(can.call)}` : 'Xem'}</button>
       {sure === at && (
-        <Ask title="All-in?" text={`Bạn đặt hết ${n(chips)} chip. Nếu hết sạch chip, bạn ngồi xem tới hết tour.`} yes={`All-in ${n(chips)}`}
+        <Ask title="All-in?" text={`Bạn đặt hết ${n(chips)} chip. Nếu hết sạch chip, bạn ngồi xem tới hết ${tour ? 'game này' : 'tour'}.`} yes={`All-in ${n(chips)}`}
           onYes={() => (callsAll ? send('call') : send('raise', can.most))} onClose={() => setSure('')} />
       )}
     </div>
@@ -151,7 +152,7 @@ function EndTour() {
 }
 
 export default function PokerRoom({ onLeave }: { onLeave: () => void }) {
-  const { room, isHost, status } = useApp();
+  const { room, isBoss: isHost, status, viewer } = useApp();
   const { data } = poker;
   const me = poker.me();
   const playing = status === 'playing';
@@ -206,7 +207,7 @@ export default function PokerRoom({ onLeave }: { onLeave: () => void }) {
           </section>
         </div>
         <section className={css.controls} aria-label="Nút của bạn">
-          {watching && <p className={css.watching}>Bạn đã hết chip, ngồi xem tới khi hết tour.</p>}
+          {watching && <p className={css.watching}>Bạn đã hết chip, ngồi xem tới khi hết {room!.tour ? 'game này' : 'tour'}.</p>}
           {playing ? <Actions key={data.turnId} /> : (
             <div className={css.start}>
               {touring && data.endsAt > 0 && <p className={css.next}>Tự chia ván mới sau <Clock endsAt={data.endsAt} mine={false} /> giây</p>}
@@ -217,13 +218,13 @@ export default function PokerRoom({ onLeave }: { onLeave: () => void }) {
                   {touring && <EndTour />}
                   {canAdd && !touring && <button type="button" className="btn btn-big" onClick={() => poker.addBot()}>Thêm bot</button>}
                 </>
-              ) : !(touring && data.endsAt) && <p>{data.ended ? 'Hết tour. Chờ chủ phòng mở tour mới.' : 'Chờ chủ phòng chia bài.'}</p>}
-              {data.ended && <button type="button" className="btn btn-big" onClick={showRanking}>Xếp hạng</button>}
+              ) : !(touring && data.endsAt) && <p>{data.ended && !room!.tour ? 'Hết tour. Chờ chủ phòng mở tour mới.' : untilStart('Chờ chủ phòng chia bài.')}</p>}
+              {data.ended && !room!.tour && <button type="button" className="btn btn-big" onClick={showRanking}>Xếp hạng</button>}
             </div>
           )}
         </section>
       </div>
-      <button type="button" className={css.leave} onClick={onLeave}>Rời bàn</button>
+      <button type="button" className={css.leave} onClick={onLeave}>{viewer ? 'Thôi xem' : room!.tour ? 'Rời tour' : 'Rời bàn'}</button>
     </main>
   );
 }

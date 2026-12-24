@@ -5,7 +5,7 @@ import { chantFor } from '../engine/chant';
 import { LOTO_SHEETS, LotoTracker, createLotoPool, getSheetById } from '../engine/loto.js';
 import { publishRoom } from '../app';
 import { realtime } from '../realtime';
-import { addChat, commit, state, toast } from '../store';
+import { addChat, commit, isPresent, state, toast } from '../store';
 import { Chairs } from './chairs';
 import type { GameModule, LotoPlayer, MatchResult } from '../types';
 
@@ -115,6 +115,14 @@ function addMe() {
   };
   table.players.push(me);
   realtime.send({ type: 'LOTO_PLAYER_JOINED', player: me });
+}
+
+/** Tour: everyone of the table holds a ticket from the start. */
+function seatTour() {
+  const { tour } = state.room!;
+  tour!.seats.filter(s => isPresent(s.id) && !table.players.some(p => p.id === s.id)).forEach(s => {
+    table.players.push({ ...s, isHost: false, roomScore: 0, sheetIds: [(freeSheet() ?? LOTO_SHEETS[0]).id], waitingNumbers: [] });
+  });
 }
 
 const sendRoster = () => realtime.send({ type: 'LOTO_ROSTER_SYNC', players: table.players });
@@ -252,6 +260,8 @@ export function drawNext() {
   const number = pool.shift();
   if (number === undefined) {
     stopTimers();
+    // A tour cannot wait for someone who fell asleep over a full ticket
+    if (state.room?.tour) startTimer = setTimeout(() => { nobodyWon(); commit(); }, 20000);
     return toast('Đã gọi hết 90 số');
   }
   applyBall(number);
@@ -341,6 +351,7 @@ function settle(winnerId: string, row: Row) {
     p.roomScore -= loss;
     pot += loss;
     return {
+      id: p.id,
       name: p.name,
       rankName: 'Thua',
       metricText: `${p.sheetIds.length} tờ vé`,
@@ -351,6 +362,7 @@ function settle(winnerId: string, row: Row) {
   });
   winner.roomScore += pot;
   results.unshift({
+    id: winner.id,
     name: winner.name,
     rankName: 'Kinh',
     metricText: row.numbers.join(', '),
@@ -363,9 +375,17 @@ function settle(winnerId: string, row: Row) {
   finish(winner.name, results);
 }
 
+function nobodyWon() {
+  if (!state.isHost || state.status !== 'playing') return;
+  const results = table.players.map((p): MatchResult => ({ name: p.name, rankName: 'Không kinh', metricText: 'hết 90 số', deltaCoins: 0, totalRoomScore: p.roomScore, details: [] }));
+  realtime.send({ type: 'LOTO_MATCH_FINISHED', winnerName: '', results, players: table.players });
+  finish('', results);
+}
+
 function finish(winnerName: string, results: MatchResult[]) {
   state.status = 'finished';
   sound.hush();
+  if (!winnerName) return void Object.assign(state, { results, resultsAreHistory: false });
   sound.playFanfare();
   announce(`${winnerName} kinh rồi!`, `${winnerName} kinh rồi`);
   addChat('Phòng', `${winnerName} kinh, được ${results[0]?.deltaCoins ?? 0} điểm.`);
@@ -408,6 +428,16 @@ function requestResync() {
 /* ------------------------------------------------------------------- module */
 
 export const loto: GameModule = {
+  tour: {
+    start() {
+      seatTour();
+      startMatch();
+    },
+    outcome() {
+      const winner = state.results?.[0]?.id;
+      return { places: [[winner ?? 'nobody'], table.players.filter(p => p.id !== winner).map(p => p.id)] };
+    }
+  },
   next: backToPicking,
   reset() {
     stopTimers();
@@ -421,7 +451,8 @@ export const loto: GameModule = {
   },
   initHost() {
     table.tv = state.room!.tvId === state.user!.id;
-    if (!table.tv) addMe();
+    if (state.room!.tour) seatTour();
+    else if (!table.tv) addMe();
   },
   enterSynced(data, { tv }) {
     // Catching up inside the same match keeps the numbers the player already marked
@@ -432,7 +463,7 @@ export const loto: GameModule = {
     setDrawn(data.lotoDrawnNumbers ?? []);
     table.marked = new Set(isSameMatch ? [...table.marked].filter(isDrawn) : savedMarks());
     if (tv || table.tv) becomeTv();
-    else if (!myPlayer()) addMe();
+    else if (!myPlayer() && !state.viewer && !state.room!.tour) addMe();
     if (table.autoMark) table.drawn.forEach(n => table.marked.add(n));
     refreshWaiting();
   },
@@ -445,6 +476,7 @@ export const loto: GameModule = {
   players: () => table.players,
   admit(player) {
     const seated = table.players.find(p => p.id === player.id);
+    if (!seated && state.room!.tour) return; // back in the next round
     if (!seated && !hasSeat(table.players, state.room!.maxPlayers)) {
       sendRoster();
       return false;

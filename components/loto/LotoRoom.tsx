@@ -14,7 +14,7 @@ import css from './loto.module.css';
 const TvScreen = dynamic(() => import('./TvScreen'));
 
 export function HostControls() {
-  const { room, isHost, status } = useApp();
+  const { room, isBoss: isHost, status } = useApp();
   if (!isHost) return null;
   const auto = room!.drawInterval > 0;
   if (status === 'playing') {
@@ -38,7 +38,7 @@ export function HostControls() {
 }
 
 export default function LotoRoom({ onLeave }: { onLeave: () => void }) {
-  const { room, isHost, status } = useApp();
+  const { room, isBoss: isHost, status, viewer } = useApp();
   if (table.tv) return <TvScreen onLeave={onLeave} />;
 
   const me = myPlayer();
@@ -52,7 +52,7 @@ export default function LotoRoom({ onLeave }: { onLeave: () => void }) {
         onLeave={onLeave}
         items={[
           isHost && !playing && { label: 'Cài đặt phòng', run: () => openDialog('settings') },
-          !playing && !room!.tvId && { label: 'Dùng máy này làm màn hình TV', run: toggleTv }
+          !playing && !room!.tvId && !viewer && !room!.tour && { label: 'Dùng máy này làm màn hình TV', run: toggleTv }
         ]}
       />
       <div className={css.layout}>
@@ -61,9 +61,10 @@ export default function LotoRoom({ onLeave }: { onLeave: () => void }) {
             ? !playing && <p className={css.note}>{picking ? 'Chọn vé rồi nhìn lên TV. Số nào được gọi thì bấm vào số đó trên vé.' : 'Hết ván. Vé của bạn vẫn còn bên dưới.'}</p>
             : <Caller />}
           {ticketOnly && !playing && <MarkOption />}
-          {status === 'finished' && <button type="button" className="btn btn-main" onClick={backToPicking}>Chọn vé ván mới</button>}
+          {!me && !playing && <p className={css.note}>Bạn đang xem bàn này.</p>}
+          {status === 'finished' && me && !room!.tour && <button type="button" className="btn btn-main" onClick={backToPicking}>Chọn vé ván mới</button>}
           {!picking && <div className={css.tickets}>{me?.sheetIds.map(id => <Ticket key={id} sheetId={id} />)}</div>}
-          {picking && <Picker />}
+          {picking && me && <Picker />}
         </div>
         <aside className={css.side}>
           <HostControls />

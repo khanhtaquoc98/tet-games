@@ -73,7 +73,7 @@ export function Home() {
   if (!ready) return <main className="center" aria-busy="true" />;
   if (!user) return <Gate />;
 
-  const shown = rooms.filter(r => !r.isPrivate && r.gameType in GAMES && (filter === 'all' || r.gameType === filter));
+  const shown = rooms.filter(r => !r.isPrivate && r.gameType in GAMES && (filter === 'all' || (r.tour ? r.tour.games.includes(filter) : r.gameType === filter)));
   return (
     <main className={css.home}>
       <header className={css.top}>
@@ -84,6 +84,10 @@ export function Home() {
       </header>
 
       <h1>Hôm nay chơi gì?</h1>
+      <button type="button" className={css.tour} onClick={() => openDialog('tour')}>
+        <span className={css.steps} aria-hidden>{[2, 1, 3].map(n => <i key={n} data-step={n} className="cell"><span>{n}</span></i>)}</span>
+        <span><b>Tour nhiều game</b><small>Chọn các game và số ván, tự bắt cặp, cộng điểm tới khi có người thắng cả tour.</small></span>
+      </button>
       <div className={css.games}>
         {GAME_TYPES.map(type => (
           <button key={type} type="button" className={css.game} data-game={type} onClick={() => openDialog('create', type)}>
@@ -124,15 +128,16 @@ export function Home() {
         )}
         <ul>
           {shown.map(r => (
-            <li key={r.id}>
+            <li key={r.id} className={css.line}>
               <button type="button" className={`paper ${css.room}`} onClick={() => router.push(`/room/${r.id}`)}>
-                <i className={css[r.gameType]} aria-hidden>{GAMES[r.gameType].mark}</i>
+                <i className={r.tour ? css.isTour : css[r.gameType]} aria-hidden>{r.tour ? r.tour.games.length : GAMES[r.gameType].mark}</i>
                 <span>
                   <b>{r.name}</b>
-                  <small>{GAMES[r.gameType].name} của {r.hostName}, {stakeText(r)}</small>
+                  <small>{r.tour ? `Tour ${r.tour.games.map(t => GAMES[t].name.toLowerCase()).join(', ')}` : `${GAMES[r.gameType].name} của ${r.hostName}, ${stakeText(r)}`}</small>
                 </span>
                 <span className={css.count}><b>{r.playerCount}/{r.maxPlayers}</b><small>{STATUS[r.status] ?? STATUS.waiting}</small></span>
               </button>
+              <button type="button" className="btn" aria-label={`Vào xem ${r.name}`} onClick={() => router.push(`/room/${r.id}?xem=1`)}>Xem</button>
             </li>
           ))}
         </ul>

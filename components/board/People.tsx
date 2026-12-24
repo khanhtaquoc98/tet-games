@@ -5,7 +5,7 @@ import type { Player } from '@/lib/types';
 import { Score } from '../ui';
 
 export function Person({ player, note, on }: { player: Player; note?: string; on?: boolean }) {
-  const { isHost, user } = useApp();
+  const { isBoss: isHost, user } = useApp();
   return (
     <button
       type="button" className="person" data-on={on || undefined}

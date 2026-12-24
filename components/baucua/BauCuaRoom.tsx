@@ -19,7 +19,7 @@ export default function BauCuaRoom({ onLeave }: { onLeave: () => void }) {
 }
 
 function Table({ onLeave }: { onLeave: () => void }) {
-  const { room, isHost } = useApp();
+  const { room, isBoss: isHost, viewer } = useApp();
   const [chip, setChip] = useState(1);
   const { data } = baucua;
   const { phase, players, dice, endsAt } = data;
@@ -31,9 +31,10 @@ function Table({ onLeave }: { onLeave: () => void }) {
   const remote = baucua.isRemote(); // bowl and other people's chips are on the TV
   const someoneBet = players.some(p => totalOf(p.bets) > 0);
 
-  const message = !me ? 'Bàn đã đủ người, bạn đang xem.'
-    : phase === 'bet' ? (isBanker ? 'Chờ mọi người đặt rồi mở bát.' : `Chọn thẻ rồi bấm vào ô muốn đặt. Bạn đã đặt ${totalOf(me.bets)}.`)
-    : phase === 'result' ? (me.net ? `Bạn ${me.net > 0 ? 'ăn' : 'thua'} ${Math.abs(me.net)} điểm.` : 'Ván này bạn huề.') + (isBanker ? '' : ` Chờ ${banker?.name} lắc.`)
+  const message = !me ? (viewer || room!.tour ? 'Bạn đang xem bàn này.' : 'Bàn đã đủ người, bạn đang xem.')
+    : phase === 'bet' ? (isBanker ? (room!.tour ? 'Ván này bạn làm cái. Hết giờ sẽ tự mở bát.' : 'Chờ mọi người đặt rồi mở bát.') : `Chọn thẻ rồi bấm vào ô muốn đặt. Bạn đã đặt ${totalOf(me.bets)}.`)
+    : phase === 'result' ? (me.net ? `Bạn ${me.net > 0 ? 'ăn' : 'thua'} ${Math.abs(me.net)} điểm.` : 'Ván này bạn huề.') + (isBanker || room!.tour ? '' : ` Chờ ${banker?.name} lắc.`)
+    : room!.tour ? 'Ván đầu tự bắt đầu, chờ chút.'
     : isBanker ? (players.length < 2 ? 'Bạn là nhà cái. Chờ thêm người vào.' : 'Bạn là nhà cái.') : `Chờ nhà cái ${banker?.name} lắc.`;
 
   return (
@@ -42,7 +43,7 @@ function Table({ onLeave }: { onLeave: () => void }) {
         detail={`${unit} điểm mỗi thẻ nhỏ`} onLeave={onLeave}
         items={[
           isHost && phase !== 'bet' && { label: 'Cài đặt phòng', run: () => openDialog('settings') },
-          phase !== 'bet' && !room!.tvId && { label: 'Dùng máy này làm màn hình TV', run: () => baucua.toggleTv() },
+          phase !== 'bet' && !room!.tvId && !viewer && !room!.tour && { label: 'Dùng máy này làm màn hình TV', run: () => baucua.toggleTv() },
           isHost && room!.allowBots && baucua.hasFreeSeat() && { label: 'Thêm bot', run: () => baucua.addBot() }
         ]}
       />
@@ -75,7 +76,7 @@ function Table({ onLeave }: { onLeave: () => void }) {
         </ul>
 
         <section className={css.controls}>
-          {isBanker ? (
+          {room!.tour && !canBet ? null : isBanker ? (
             phase === 'bet'
               ? <button type="button" className="btn btn-main btn-big" onClick={() => baucua.act({ t: 'open' })}>{someoneBet ? 'Mở bát' : 'Mở bát, chưa ai đặt'}</button>
               : <>

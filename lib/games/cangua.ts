@@ -2,6 +2,7 @@
 
 import { sound } from '../engine/audio.js';
 import { countHome, isHome, legalMoves, pickMove, type Move } from '../engine/cangua';
+import { groupBy } from '../engine/tour';
 import { addChat, state } from '../store';
 import type { MatchResult, Player } from '../types';
 import { Board, type BoardData } from './board';
@@ -23,7 +24,7 @@ export const COLORS = ['Đỏ', 'Vàng', 'Xanh lá', 'Xanh dương'];
 const HOP = 110; // ms per cell, the same as the walk on screen
 const stable = () => Array<number>(state.room?.horses ?? 4).fill(-1);
 
-export const cangua = new Board<Rider, Data>({
+export const cangua: Board<Rider, Data> = new Board<Rider, Data>({
   create: () => ({ status: 'waiting', players: [], endsAt: 0, results: null, phase: 'idle', turnId: null, die: 6, rolls: 0, note: '' }),
   seat(player, data) {
     const taken = new Set(data.players.map(p => p.color));
@@ -55,6 +56,14 @@ export const cangua = new Board<Rider, Data>({
     const { data } = cangua;
     const player = cangua.find(data.turnId);
     if (data.status === 'playing') giveTurn(player ?? data.players[0]);
+  },
+  tour: {
+    start,
+    outcome() {
+      const winner = cangua.data.results?.[0].id;
+      const steps = (p: Rider) => p.horses.reduce((sum, h) => sum + Math.max(0, h + 1), 0);
+      return { places: groupBy(cangua.data.players, p => (p.id === winner ? 1e6 : countHome(p.horses) * 1000 + steps(p))) };
+    }
   },
   changed(before, after) {
     if (!before || after.status !== 'playing') return;
@@ -160,7 +169,7 @@ function finish(winner: Rider, how: string) {
   losers.forEach(p => { p.roomScore -= bet; });
   winner.roomScore += bet * losers.length;
   const line = (p: Rider, rankName: string, metricText: string, deltaCoins: number): MatchResult =>
-    ({ name: p.name, rankName, metricText, deltaCoins, totalRoomScore: p.roomScore, details: [] });
+    ({ id: p.id, name: p.name, rankName, metricText, deltaCoins, totalRoomScore: p.roomScore, details: [] });
   data.results = [
     line(winner, 'Về nhất', how, bet * losers.length),
     ...losers.map(p => line(p, 'Thua', `${countHome(p.horses)} trên ${p.horses.length} ngựa về chuồng`, -bet))

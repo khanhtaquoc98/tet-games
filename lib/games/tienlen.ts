@@ -8,7 +8,7 @@ import {
 import { COUNT_CARDS, penaltyStake, score } from '../engine/tienlen-score';
 import { publishRoom } from '../app';
 import { realtime } from '../realtime';
-import { addChat, commit, state, toast } from '../store';
+import { addChat, commit, isPresent, state, toast } from '../store';
 import { Chairs } from './chairs';
 import type { GameModule, MatchResult, Message, Seat } from '../types';
 
@@ -98,6 +98,7 @@ export function selection() {
 export function startBlocker() {
   const seats = table.seats.filter(Boolean) as Seat[];
   if (seats.length < 2) return 'Cần ít nhất 2 người';
+  if (state.room?.tour) return null;
   const unready = seats.filter(s => !s.isBot && !s.isReady && s.id !== state.user?.id);
   return unready.length ? `Chờ ${unready.map(s => s.name).join(', ')} sẵn sàng` : null;
 }
@@ -254,6 +255,16 @@ function begin(first: number, reason: string) {
 /** Each device plays for its owner when the time is up. The host steps in when that device does not. */
 const GRACE = 2500;
 
+/** Tour: everyone of the table has a seat from the start. */
+function seatTour() {
+  const { tour } = state.room!;
+  tour!.seats.forEach((s, i) => {
+    if (table.seats[i] || !isPresent(s.id)) return;
+    table.seats[i] = { ...s, isHost: false, isReady: true, roomScore: 0, cardCount: 0 };
+  });
+  table.mySeat = table.seats.findIndex(s => s?.id === state.user!.id);
+}
+
 function setTurn(seat: number, left = (state.room?.turnTime ?? 20) * 1000) {
   table.turn = seat;
   if (turnTimer) clearTimeout(turnTimer);
@@ -406,7 +417,7 @@ function settle(instantWinner = -1, instantReason = '') {
     const seat = table.seats[i]!;
     const { delta, ...line } = lines[n];
     seat.roomScore += delta;
-    return { name: seat.name, ...line, deltaCoins: delta, totalRoomScore: seat.roomScore };
+    return { id: seat.id, name: seat.name, ...line, deltaCoins: delta, totalRoomScore: seat.roomScore };
   });
   const winner = table.seats[order[0]]!;
 
@@ -553,6 +564,14 @@ export function suggest() {
 /* --------------------------------------------------------------------- module */
 
 export const tienlen: GameModule = {
+  tour: {
+    start() {
+      seatTour();
+      sendSeats();
+      startMatch();
+    },
+    outcome: () => ({ places: (lastResults ?? []).map(r => [r.id!]) })
+  },
   next: () => (state.isHost ? startMatch() : setReady()),
   reset() {
     stopTimers();
@@ -567,6 +586,7 @@ export const tienlen: GameModule = {
     Object.assign(table, { seats: [null, null, null, null], mySeat: 0, turn: 0, dealing: null, bubbles: {} });
   },
   initHost() {
+    if (state.room!.tour) return seatTour();
     table.seats[0] = meAsSeat();
   },
   enterSynced(data) {
@@ -575,11 +595,11 @@ export const tienlen: GameModule = {
     table.seats = s.seats;
     lastWinnerId = s.lastWinnerId;
     table.mySeat = table.seats.findIndex(s => s?.id === state.user!.id);
-    if (table.mySeat < 0 && state.status !== 'playing') {
+    if (table.mySeat < 0 && state.status !== 'playing' && !state.viewer && !state.room!.tour) {
       const free = table.seats.findIndex((s, i) => !s && i < seatCount());
       if (free >= 0) takeSeat(free);
     }
-    addChat('Phòng', isWatching() ? 'Bàn đang chơi hoặc đã đủ người, bạn đang xem.' : state.status === 'playing' ? 'Bạn đã trở lại ván đang chơi.' : 'Bạn đã ngồi vào bàn. Bấm Sẵn sàng khi muốn chơi.');
+    if (!state.room!.tour) addChat('Phòng', isWatching() ? 'Bàn đang chơi hoặc đã đủ người, bạn đang xem.' : state.status === 'playing' ? 'Bạn đã trở lại ván đang chơi.' : 'Bạn đã ngồi vào bàn. Bấm Sẵn sàng khi muốn chơi.');
   },
   syncPayload: snapshot,
   beat: () => (table.dealing ? null : { type: 'TIENLEN_STATE', ...snapshot() }),
@@ -590,7 +610,7 @@ export const tienlen: GameModule = {
     chairs.back(player.id);
     if (seated && state.status === 'playing') return sendState();
     if (state.status === 'playing' || table.dealing) return; // watching until the next match
-    if (!table.seats.some(s => s?.id === player.id)) {
+    if (!state.room!.tour && !table.seats.some(s => s?.id === player.id)) {
       const free = table.seats.findIndex((s, i) => !s && i < seatCount());
       if (free >= 0) table.seats[free] = player as Seat;
       publishRoom();

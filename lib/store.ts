@@ -1,9 +1,10 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
+import type { TourState } from './tour';
 import type { GameStatus, MatchResult, Room, RoomSummary, User } from './types';
 
-export type DialogName = 'create' | 'settings' | 'invite' | 'profile' | 'rules' | 'scores' | 'chat' | 'results' | 'seat' | 'person';
+export type DialogName = 'create' | 'settings' | 'invite' | 'profile' | 'rules' | 'scores' | 'chat' | 'results' | 'seat' | 'person' | 'tour' | 'standings' | 'member';
 export type Phase = 'idle' | 'joining' | 'joined' | 'notfound' | 'offline' | 'silent' | 'full';
 
 /**
@@ -17,6 +18,13 @@ export const state = {
   phase: 'idle' as Phase,
   room: null as Room | null,
   isHost: false,
+  /** Runs the room for people. The host of a tour table only keeps the game going, so it gets no such buttons. */
+  get isBoss(): boolean { return this.isHost && !this.room?.tour; },
+  /** Looking on without a seat. */
+  viewer: false,
+  tour: null as TourState | null,
+  /** Tour table: when the next round begins, 0 while playing. */
+  startsAt: 0,
   /** What is wrong with the connection to the room, if anything. */
   trouble: null as 'offline' | 'silent' | null,
   status: 'waiting' as GameStatus,
@@ -84,3 +92,11 @@ export function addChat(sender: string, text: string, system = true) {
   state.chat = [...state.chat.slice(-99), { id: ++counter, sender, text, system }];
   if (!system && state.dialog?.name !== 'chat' && !(state.docked && isWide())) state.unread++;
 }
+
+/** Between rounds of a tour nobody has to press start. */
+export const untilStart = (text: string) => {
+  if (!state.room?.tour) return text;
+  return state.tour?.tables.find(t => t.id === state.room!.id)?.done ? 'Bàn này đã xong.' : 'Ván kế tự bắt đầu, chờ chút.';
+};
+/** Someone who left the tour gets no seat in the next round. */
+export const isPresent = (id: string) => !state.tour?.people.find(p => p.id === id)?.gone;

@@ -3,7 +3,7 @@
 import { memo, useEffect } from 'react';
 import { cardName, evaluate, HANDS, imageOf, isFoul, kindOf, ROWS, splitRows } from '@/lib/engine/binh';
 import { binh, hand, handIn, suggestLayout, swapBackRows, tapCard, type Arranger } from '@/lib/games/binh';
-import { openDialog, useApp } from '@/lib/store';
+import { openDialog, untilStart, useApp } from '@/lib/store';
 import { Person } from '../board/People';
 import { Clock } from '../Clock';
 import { RoomBar, Score } from '../ui';
@@ -83,7 +83,7 @@ function Shown({ player, shown, ended }: { player: Arranger; shown: number; ende
 }
 
 export default function BinhRoom({ onLeave }: { onLeave: () => void }) {
-  const { room, isHost, status } = useApp();
+  const { room, isBoss: isHost, status, viewer } = useApp();
   const { phase, players, shown, endsAt } = binh.data;
   const me = binh.me();
   const playing = status === 'playing';
@@ -101,7 +101,7 @@ export default function BinhRoom({ onLeave }: { onLeave: () => void }) {
             {playing && endsAt > 0 && <Clock key={endsAt} endsAt={endsAt} mine={!!me && !me.done} />}
           </section>
         )}
-        {phase === 'arrange' && (me?.cards.length ? <MyHand /> : <p className={css.notice}>Ván đang chơi. Hết ván bạn sẽ được vào nếu còn chỗ.</p>)}
+        {phase === 'arrange' && (me?.cards.length ? <MyHand /> : <p className={css.notice}>{viewer || room!.tour ? 'Bạn đang xem bàn này. Mọi người đang xếp bài.' : 'Ván đang chơi. Hết ván bạn sẽ được vào nếu còn chỗ.'}</p>)}
         {dealt && (
           <>
             <h2 className={css.title} role="status">{status === 'finished' ? 'Kết quả, tính theo chi' : shown ? `So ${ROWS[shown - 1].toLowerCase()}` : 'Mọi người đã xếp xong'}</h2>
@@ -115,7 +115,7 @@ export default function BinhRoom({ onLeave }: { onLeave: () => void }) {
                 <button type="button" className="btn btn-main btn-big" disabled={players.length < 2} onClick={() => binh.act({ t: 'start' })}>{players.length < 2 ? 'Cần ít nhất 2 người' : dealt ? 'Chia ván mới' : 'Chia bài'}</button>
                 {room!.allowBots && binh.hasFreeSeat() && <button type="button" className="btn btn-big" onClick={() => binh.addBot()}>Thêm bot</button>}
               </>
-              : <p>Chờ chủ phòng chia bài.</p>}
+              : <p>{untilStart('Chờ chủ phòng chia bài.')}</p>}
           </section>
         )}
       </div>

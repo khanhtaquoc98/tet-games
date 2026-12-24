@@ -8,8 +8,9 @@ const read = (code: string) => decodeURIComponent(code).toUpperCase();
 export async function generateMetadata({ params }: PageProps<'/room/[code]'>, parent: ResolvingMetadata): Promise<Metadata> {
   const code = read((await params).code);
   const { name, blurb } = GAMES[typeOfCode(code)];
-  const title = `Vào bàn ${name.toLowerCase()} ${code}`;
-  const description = `${blurb}. Bấm vào link, nhập tên là chơi.`;
+  const isTour = code.startsWith('TOUR-');
+  const title = isTour ? `Vào tour ${code}` : `Vào bàn ${name.toLowerCase()} ${code}`;
+  const description = `${isTour ? 'Đấu nhiều game, cộng điểm tới người thắng cuối cùng' : blurb}. Bấm vào link, nhập tên là chơi.`;
   return { title, description, robots: { index: false }, openGraph: { title, description, type: 'website', locale: 'vi_VN', images: (await parent).openGraph?.images } };
 }
 

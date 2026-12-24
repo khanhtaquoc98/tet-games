@@ -2,6 +2,7 @@
 
 import { sound } from '../engine/audio.js';
 import { arrange, duel, instantWin, isFoul, rankOf, ROWS, shuffledDeck } from '../engine/binh';
+import { groupBy } from '../engine/tour';
 import { commit, state } from '../store';
 import type { MatchResult, Player } from '../types';
 import { Board, type BoardData } from './board';
@@ -30,7 +31,7 @@ const blank = { cards: [], done: false, instant: null, foul: false, rows: [0, 0,
 export const hand = { cards: [] as number[], picked: null as number | null };
 let handDeal = 0;
 
-export const binh = new Board<Arranger, Data>({
+export const binh: Board<Arranger, Data> = new Board<Arranger, Data>({
   create: () => {
     hand.cards = [];
     hand.picked = null;
@@ -72,6 +73,7 @@ export const binh = new Board<Arranger, Data>({
     if (data.phase === 'arrange') countdown();
     else if (data.phase === 'show' && data.status === 'playing') binh.later(1500, turnOver);
   },
+  tour: { start: deal, outcome: () => ({ places: groupBy(binh.data.players, p => p.net) }) },
   changed(before, after) {
     if (after.phase === 'arrange' && after.deal !== handDeal) {
       handDeal = after.deal;
@@ -151,6 +153,7 @@ function finish() {
   data.results = [...data.players].sort((a, b) => b.net - a.net).map((p): MatchResult => {
     const swept = data.players.filter(o => o !== p && duel(p.cards, o.cards).sweep && duel(p.cards, o.cards).total > 0);
     return {
+      id: p.id,
       name: p.name,
       rankName: p.instant ? 'Tới trắng' : p.foul ? 'Binh lủng' : 'Ba chi',
       metricText: p.instant ?? ROWS.map((row, i) => `${row.toLowerCase()} ${sign(p.rows[i])}`).join(', '),

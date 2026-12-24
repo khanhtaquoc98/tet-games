@@ -16,7 +16,10 @@ const dialogs = {
   chat: dynamic(() => import('./dialogs/Chat')),
   results: dynamic(() => import('./dialogs/Results')),
   seat: dynamic(() => import('./tienlen/SeatDialog')),
-  person: dynamic(() => import('./dialogs/Person'))
+  person: dynamic(() => import('./dialogs/Person')),
+  tour: dynamic(() => import('./tour/TourForm')),
+  standings: dynamic(() => import('./tour/Standings')),
+  member: dynamic(() => import('./tour/Member'))
 };
 
 export function AppShell({ children }: { children: React.ReactNode }) {

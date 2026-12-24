@@ -2,6 +2,7 @@
 
 import { sound } from '../engine/audio.js';
 import { best, chance, CHIPS, divide, handName, shuffled } from '../engine/poker';
+import { groupBy } from '../engine/tour';
 import { openDialog, state } from '../store';
 import type { Player } from '../types';
 import { Board, type BoardData } from './board';
@@ -53,7 +54,7 @@ export const stack = () => state.room?.stack ?? 1000;
 export const NEXT_HAND = 120;
 let deck: number[] = []; // host only
 
-export const poker = new Board<Gambler, Data>({
+export const poker: Board<Gambler, Data> = new Board<Gambler, Data>({
   create: () => ({
     status: 'waiting', players: [], endsAt: 0, results: null, phase: 'idle', board: [], dealer: -1, turnId: null,
     high: 0, minRaise: 0, hands: 0, open: false, gone: [], note: '', ended: false, saved: {}
@@ -108,10 +109,14 @@ export const poker = new Board<Gambler, Data>({
     if (data.phase === 'bet' && player) giveTurn(player);
     else poker.later(1200, nextStreet);
   },
+  tour: {
+    start: deal,
+    outcome: () => ({ places: groupBy(poker.data.players, p => p.chips * 1000 + p.out), over: poker.data.ended })
+  },
   changed(before, after) {
     if (!before) return;
     // Leave the last cards on the table for a moment, unless the host ended it between hands
-    if (after.ended && !before.ended) setTimeout(() => { if (poker.data.ended) showRanking(); }, before.phase === 'show' ? 0 : 4000);
+    if (after.ended && !before.ended && !state.room?.tour) setTimeout(() => { if (poker.data.ended) showRanking(); }, before.phase === 'show' ? 0 : 4000);
     if (after.hands !== before.hands) sound.playShuffle();
     else if (after.board.length > before.board.length) sound.playCard();
     else if (after.phase === 'show' && before.phase !== 'show') {

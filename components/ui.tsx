@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { tourHooks } from '@/lib/app';
+import { GAMES } from '@/lib/catalog';
 import { closeDialog, openDialog, state, toggleChat, useApp, type DialogName } from '@/lib/store';
 
 export function Sheet({ title, onClose = closeDialog, children }: { title: string; onClose?: () => void; children: React.ReactNode }) {
@@ -53,6 +55,34 @@ export function NameField({ name }: { name?: string }) {
   );
 }
 
+/** Whole seconds left, in a line of text. */
+export function Left({ until }: { until: number }) {
+  const left = () => Math.max(0, Math.ceil((until - Date.now()) / 1000));
+  const [seconds, setSeconds] = useState(left);
+  useEffect(() => {
+    setSeconds(left());
+    const timer = setInterval(() => setSeconds(left()), 250);
+    return () => clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [until]);
+  return <>{seconds}</>;
+}
+
+/** At a table of a tour: which round this is, and where in the tour. */
+function TourTitle() {
+  const { tour, room, startsAt, viewer } = useApp();
+  const table = tour?.tables.find(t => t.id === room!.id);
+  if (!tour || !table) return <b>{room!.name}</b>;
+  const game = tour.games[tour.at];
+  const round = Math.min(table.rounds + 1, game.rounds);
+  return (
+    <>
+      <b>{table.done ? 'Xong bàn này' : <>Ván {round}/{game.rounds}{startsAt > 0 && <> sau <Left until={startsAt} /> giây</>}</>}</b>
+      <small>{viewer && 'Đang xem, '}{GAMES[game.type].name}, game {tour.at + 1}/{tour.games.length}{tour.tables.length > 1 && `, bàn ${tour.tables.indexOf(table) + 1}`}</small>
+    </>
+  );
+}
+
 type Item = { label: string; run: () => void } | false | null | undefined;
 
 /** Says when this device and the room cannot hear each other. */
@@ -69,7 +99,9 @@ export function Trouble() {
 export function RoomBar({ detail, onLeave, items, children }: {
   detail: string; onLeave: () => void; items: Item[]; children?: React.ReactNode;
 }) {
-  const { room, unread } = useApp();
+  const { room, unread, viewer, tour, user } = useApp();
+  const isTour = !!room!.tour;
+  const runsTour = isTour && !!tour && tour.hostId === user?.id;
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -87,22 +119,30 @@ export function RoomBar({ detail, onLeave, items, children }: {
   const dialogItem = (label: string, name: DialogName): Item => ({ label, run: () => openDialog(name) });
   const all = [
     ...items,
-    state.isHost && state.room?.gameType !== 'poker' && dialogItem('Chỉnh điểm', 'scores'),
+    state.isBoss && state.room?.gameType !== 'poker' && dialogItem('Chỉnh điểm', 'scores'),
     state.results && { label: 'Kết quả ván trước', run: () => { state.resultsAreHistory = true; openDialog('results'); } },
     dialogItem('Đổi tên', 'profile'),
     dialogItem('Luật chơi', 'rules'),
-    { label: 'Rời phòng', run: onLeave }
+    runsTour && { label: 'Dừng bàn này', run: () => { if (confirm('Dừng bàn này và giữ điểm đang có?')) tourHooks.stopTable(room!.id); } },
+    runsTour && { label: 'Kết thúc tour', run: () => { if (confirm('Kết thúc tour ngay bây giờ và trao giải theo điểm đang có?')) tourHooks.end(); } },
+    isTour && viewer && { label: 'Thôi xem', run: onLeave },
+    (!isTour || !viewer) && { label: isTour ? 'Rời tour' : 'Rời phòng', run: onLeave }
   ].filter(Boolean) as Exclude<Item, false | null | undefined>[];
 
   return (
     <>
     <header className="bar">
-      <button type="button" className="bar-title" onClick={() => openDialog('invite')}>
-        <b>{room!.name}</b>
-        <small>{room!.id}, {detail}</small>
+      <button type="button" className="bar-title" onClick={() => openDialog(isTour ? 'standings' : 'invite')}>
+        {isTour ? <TourTitle /> : <><b>{room!.name}</b><small>{viewer && 'Đang xem, '}{room!.id}, {detail}</small></>}
       </button>
       {children}
-      <button type="button" className="btn btn-main" onClick={() => openDialog('invite')}>Mời</button>
+      {isTour
+        ? viewer
+          ? <button type="button" className="btn btn-main" onClick={onLeave}>Thôi xem</button>
+          : <button type="button" className="btn btn-main" onClick={() => openDialog('standings')}>Điểm</button>
+        : viewer
+          ? <button type="button" className="btn btn-main" onClick={() => window.location.assign(`/room/${room!.id}`)}>Vào chơi</button>
+          : <button type="button" className="btn btn-main" onClick={() => openDialog('invite')}>Mời</button>}
       <button type="button" className="btn" style={{ position: 'relative' }} onClick={toggleChat}>
         Chat{unread > 0 && <i className="dot"><span className="sr">{unread} tin mới</span></i>}
       </button>

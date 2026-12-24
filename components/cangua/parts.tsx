@@ -45,7 +45,7 @@ export function Die({ value, rolls }: { value: number; rolls: number }) {
 }
 
 function Yard({ color, player }: { color: number; player?: Rider }) {
-  const { isHost, user } = useApp();
+  const { isBoss: isHost, user } = useApp();
   const { turnId, status } = cangua.data;
   const [row, col] = YARDS[color];
   return (

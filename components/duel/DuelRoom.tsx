@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import type { Duel, Duelist } from '@/lib/games/duel';
-import { openDialog, useApp } from '@/lib/store';
+import { openDialog, untilStart, useApp } from '@/lib/store';
 import { Clock } from '../Clock';
 import { RoomBar, Score } from '../ui';
 import css from './duel.module.css';
@@ -24,7 +24,7 @@ interface Props {
 }
 
 export function DuelRoom({ duel, onLeave, ratio, wide, children, hint, alarm, tally, controls, items = [] }: Props) {
-  const { room, isHost, status, user } = useApp();
+  const { room, isBoss: isHost, status, user } = useApp();
   const { data } = duel.table;
   const me = duel.table.me();
   const playing = status === 'playing';
@@ -50,7 +50,7 @@ export function DuelRoom({ duel, onLeave, ratio, wide, children, hint, alarm, ta
   };
 
   const message = !playing
-    ? [data.note && status === 'finished' ? `${data.note}.` : '', data.players.length < 2 ? 'Cần thêm 1 người nữa.' : isHost ? 'Bắt đầu được rồi.' : 'Chờ chủ phòng bắt đầu.'].join(' ')
+    ? [data.note && status === 'finished' ? `${data.note}.` : '', data.players.length < 2 && !room!.tour ? 'Cần thêm 1 người nữa.' : isHost ? 'Bắt đầu được rồi.' : untilStart('Chờ chủ phòng bắt đầu.')].join(' ')
     : data.phase === 'wait' ? 'Đang rải quân'
       : alarm || data.note || (mine ? hint ?? 'Tới lượt bạn' : `Tới lượt ${mover?.name ?? ''}`);
 
@@ -76,7 +76,7 @@ export function DuelRoom({ duel, onLeave, ratio, wide, children, hint, alarm, ta
             {playing && controls}
             {playing && me && !asked && duel.rules.canDraw && <button type="button" className="btn" onClick={() => duel.table.act({ t: 'offer' })}>Xin hòa</button>}
             {playing && me && <button type="button" className="btn" onClick={() => { if (confirm('Đầu hàng ván này?')) duel.table.act({ t: 'resign' }); }}>Đầu hàng</button>}
-            {!me && <p>Bạn đang xem ván này.</p>}
+            {!me && <p>Bạn đang xem bàn này.</p>}
           </div>
         </section>
       </div>

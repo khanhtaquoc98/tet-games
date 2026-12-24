@@ -2,6 +2,7 @@
 
 import { sound } from '../engine/audio.js';
 import { other, type Side } from '../engine/search';
+import { groupBy } from '../engine/tour';
 import { state } from '../store';
 import type { MatchResult, Player } from '../types';
 import { Board, type BoardData } from './board';
@@ -72,6 +73,10 @@ export function createDuel<S extends object, M>(rules: DuelRules<S, M>) {
     resume() {
       if (table.data.status === 'playing') settle();
     },
+    tour: {
+      start,
+      outcome: () => ({ places: groupBy((table.data.results ?? []).map(r => ({ id: r.id!, won: +(r.rankName === 'Thắng') })), r => r.won) })
+    },
     changed(before, after) {
       if (!before || after.status !== 'playing' || after.moves === before.moves) return;
       if (after.moves) sound.playClick();
@@ -124,7 +129,7 @@ export function createDuel<S extends object, M>(rules: DuelRules<S, M>) {
     table.clearTimers();
     const line = (p: Duelist, rankName: string, delta: number): MatchResult => {
       p.roomScore += delta;
-      return { name: p.name, rankName, metricText: how, deltaCoins: delta, totalRoomScore: p.roomScore, details: [] };
+      return { id: p.id, name: p.name, rankName, metricText: how, deltaCoins: delta, totalRoomScore: p.roomScore, details: [] };
     };
     // Someone who left cannot pay
     const both = data.players.length > 1;
