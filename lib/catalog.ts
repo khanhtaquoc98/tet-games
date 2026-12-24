@@ -43,7 +43,7 @@ export const GAMES: Record<GameType, GameInfo> = {
     name: 'Bầu cua', prefix: 'BAU', blurb: 'Đến 12 người, có bàn chung trên TV',
     seats: [4, 8, 12], defaultSeats: 8, per: 'thẻ nhỏ', mark: '3',
     tv: 'Máy này hiện mã QR và bàn chung. Mỗi người đặt trên điện thoại của mình.',
-    turn: { label: 'Thời gian đặt', seconds: [15, 30, 60, 0], default: 30 }
+    turn: { label: 'Thời gian đặt', seconds: [10, 15, 20, 30, 60], default: 20 }
   },
   cangua: {
     name: 'Cờ cá ngựa', prefix: 'NGUA', blurb: '2 đến 4 người, có bàn chung trên TV',

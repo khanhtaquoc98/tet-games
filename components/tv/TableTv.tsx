@@ -18,13 +18,14 @@ interface Table {
 }
 
 /** The shared screen of a table game. The code stays in view, so people can join at any time. */
-export function TableTv({ table, busy, help, main, status, people, children, onLeave }: {
+export function TableTv({ table, busy, help, main, second, status, people, children, onLeave }: {
   table: Table;
   /** A match is running. */
   busy: boolean;
   help: string;
   /** The button Space presses too. */
   main?: { label: string; run: () => void; disabled?: boolean };
+  second?: { label: string; run: () => void } | false;
   status: React.ReactNode;
   people?: React.ReactNode;
   children: React.ReactNode;
@@ -50,6 +51,7 @@ export function TableTv({ table, busy, help, main, status, people, children, onL
       <footer className={css.foot}>
         <span>{room!.name}</span>
         {main && <button type="button" className="btn btn-main" disabled={main.disabled} onClick={main.run}>{main.label}</button>}
+        {second && <button type="button" className="btn" onClick={second.run}>{second.label}</button>}
         {isHost && room!.allowBots && !busy && table.hasFreeSeat() && <button type="button" className="btn" onClick={() => table.addBot()}>Thêm bot</button>}
         <button type="button" className="btn" onClick={toggleFullscreen}>Toàn màn hình</button>
         {!busy && isHost && <button type="button" className="btn" onClick={() => openDialog('settings')}>Cài đặt</button>}

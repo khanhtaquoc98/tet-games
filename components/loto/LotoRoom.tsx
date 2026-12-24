@@ -46,7 +46,7 @@ export default function LotoRoom({ onLeave }: { onLeave: () => void }) {
   const playing = status === 'playing';
   const picking = status === 'waiting';
   return (
-    <main className={css.room} data-ticket-only={ticketOnly || undefined}>
+    <main className={css.room} data-ticket-only={ticketOnly || undefined} data-fit={!picking || undefined}>
       <RoomBar
         detail={`${room!.bet} điểm mỗi tờ`}
         onLeave={onLeave}
@@ -55,24 +55,24 @@ export default function LotoRoom({ onLeave }: { onLeave: () => void }) {
           !playing && !room!.tvId && !viewer && !room!.tour && { label: 'Dùng máy này làm màn hình TV', run: toggleTv }
         ]}
       />
-      <div className={css.layout}>
+      <div className={css.layout} data-empty={(!picking && !me) || undefined}>
+        {!ticketOnly && <Caller />}
         <div className={css.main}>
-          {ticketOnly
-            ? !playing && <p className={css.note}>{picking ? 'Chọn vé rồi nhìn lên TV. Số nào được gọi thì bấm vào số đó trên vé.' : 'Hết ván. Vé của bạn vẫn còn bên dưới.'}</p>
-            : <Caller />}
+          {ticketOnly && !playing && <p className={css.note}>{picking ? 'Chọn vé rồi nhìn lên TV. Số nào được gọi thì bấm vào số đó trên vé.' : 'Hết ván. Vé của bạn vẫn còn bên dưới.'}</p>}
           {ticketOnly && !playing && <MarkOption />}
           {!me && !playing && <p className={css.note}>Bạn đang xem bàn này.</p>}
           {status === 'finished' && me && !room!.tour && <button type="button" className="btn btn-main" onClick={backToPicking}>Chọn vé ván mới</button>}
-          {!picking && <div className={css.tickets}>{me?.sheetIds.map(id => <Ticket key={id} sheetId={id} />)}</div>}
+          {!picking && me && <div className={css.tickets} style={{ '--n': Math.min(me.sheetIds.length, 2) } as React.CSSProperties}>{me.sheetIds.map(id => <Ticket key={id} sheetId={id} />)}</div>}
           {picking && me && <Picker />}
         </div>
+        {playing && me && <KinhBar />}
         <aside className={css.side}>
           <HostControls />
           {ticketOnly && playing && <MarkOption />}
           {!ticketOnly && (
             <>
               <div className={css.options}>
-                <MarkOption />
+                {me && <MarkOption />}
                 <label className="check"><input type="checkbox" checked={table.voice} onChange={e => setVoice(e.target.checked)} /><span>Hô số</span></label>
               </div>
               <Players />
@@ -81,7 +81,6 @@ export default function LotoRoom({ onLeave }: { onLeave: () => void }) {
           )}
         </aside>
       </div>
-      {playing && me && <KinhBar />}
     </main>
   );
 }

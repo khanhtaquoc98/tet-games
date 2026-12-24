@@ -13,27 +13,28 @@ import css from './tv.module.css';
 /** The bowl and everybody's chips. Each phone only places its own. */
 export default function BauCuaTv({ onLeave }: { onLeave: () => void }) {
   useApp();
-  const { phase, players, dice, endsAt, bankerId } = baucua.data;
-  const banker = baucua.find(bankerId);
+  const { phase, players, dice, endsAt, auto } = baucua.data;
   const betting = phase === 'bet';
-  const short = players.length < 2;
+  const empty = !players.length;
+  const clock = endsAt > 0 && <Clock key={endsAt} endsAt={endsAt} mine={betting} />;
   return (
     <TableTv
       table={baucua} busy={betting} onLeave={onLeave}
       help="Mỗi người đặt trên điện thoại của mình. Bát và bàn ở màn hình này."
       main={betting
-        ? { label: 'Mở bát', run: () => baucua.act({ t: 'open' }) }
-        : { label: phase === 'idle' ? 'Lắc' : 'Lắc ván mới', run: () => baucua.act({ t: 'start' }), disabled: short }}
-      status={short ? 'Cần ít nhất 2 người: một nhà cái, một người đặt.'
-        : betting ? <>Đặt đi, sắp mở bát!{endsAt > 0 && <Clock key={endsAt} endsAt={endsAt} mine />}</>
-        : phase === 'result' ? `Ra ${dice!.map(d => FACES[d].name.toLowerCase()).join(', ')}`
-        : `${banker?.name} làm cái, chờ lắc`}
+        ? { label: 'Mở bát luôn', run: () => baucua.act({ t: 'open' }) }
+        : { label: phase === 'idle' ? 'Bắt đầu' : auto ? 'Lắc luôn' : 'Lắc tiếp', run: () => baucua.act({ t: 'start' }), disabled: empty }}
+      second={auto && { label: betting ? 'Dừng sau ván này' : 'Tạm dừng', run: () => baucua.act({ t: 'pause' }) }}
+      status={betting ? <>Đặt đi, sắp mở bát!{clock}</>
+        : phase === 'result' ? <>Ra {dice!.map(d => FACES[d].name.toLowerCase()).join(', ')}{auto ? clock : '. Máy đang tạm dừng.'}</>
+        : empty ? 'Chờ người chơi quét mã vào.'
+        : 'Máy làm cái, ai cũng được đặt. Bấm Bắt đầu để máy lắc.'}
       people={
         <section className="people" aria-label="Người chơi">
           {players.map(p => (
             <Person
-              key={p.id} player={p} on={p === banker}
-              note={p === banker ? 'Nhà cái' : betting ? (totalOf(p.bets) ? `Đặt ${totalOf(p.bets)}` : 'Chưa đặt') : undefined}
+              key={p.id} player={p}
+              note={betting ? (totalOf(p.bets) ? `Đặt ${totalOf(p.bets)}` : 'Chưa đặt') : undefined}
             />
           ))}
         </section>

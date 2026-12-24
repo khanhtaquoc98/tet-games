@@ -24,18 +24,17 @@ function Table({ onLeave }: { onLeave: () => void }) {
   const { data } = baucua;
   const { phase, players, dice, endsAt } = data;
   const me = baucua.me();
-  const banker = baucua.find(data.bankerId);
-  const isBanker = !!me && me === banker;
-  const canBet = phase === 'bet' && !!me && !isBanker;
+  const canBet = phase === 'bet' && !!me;
+  const runs = isHost && !!me; // decides when the machine shakes
   const unit = room!.bet;
   const remote = baucua.isRemote(); // bowl and other people's chips are on the TV
-  const someoneBet = players.some(p => totalOf(p.bets) > 0);
 
-  const message = !me ? (viewer || room!.tour ? 'Bạn đang xem bàn này.' : 'Bàn đã đủ người, bạn đang xem.')
-    : phase === 'bet' ? (isBanker ? (room!.tour ? 'Ván này bạn làm cái. Hết giờ sẽ tự mở bát.' : 'Chờ mọi người đặt rồi mở bát.') : `Chọn thẻ rồi bấm vào ô muốn đặt. Bạn đã đặt ${totalOf(me.bets)}.`)
-    : phase === 'result' ? (me.net ? `Bạn ${me.net > 0 ? 'ăn' : 'thua'} ${Math.abs(me.net)} điểm.` : 'Ván này bạn huề.') + (isBanker || room!.tour ? '' : ` Chờ ${banker?.name} lắc.`)
+  const next = room!.tour || phase !== 'result' ? '' : data.auto ? ' Máy sắp lắc ván mới.' : isHost ? ' Máy đang tạm dừng.' : ' Chờ chủ phòng cho lắc tiếp.';
+  const message = phase === 'bet' && me ? `Chọn thẻ rồi bấm vào ô muốn đặt. Bạn đã đặt ${totalOf(me.bets)}.`
+    : !me ? (viewer || room!.tour ? 'Bạn đang xem bàn này.' : 'Bàn đã đủ người, bạn đang xem.')
+    : phase === 'result' ? (me.net ? `Bạn ${me.net > 0 ? 'ăn' : 'thua'} ${Math.abs(me.net)} điểm.` : 'Ván này bạn huề.') + next
     : room!.tour ? 'Ván đầu tự bắt đầu, chờ chút.'
-    : isBanker ? (players.length < 2 ? 'Bạn là nhà cái. Chờ thêm người vào.' : 'Bạn là nhà cái.') : `Chờ nhà cái ${banker?.name} lắc.`;
+    : isHost ? 'Máy làm cái, ai cũng được đặt. Bấm Bắt đầu để máy lắc.' : 'Chờ chủ phòng bắt đầu.';
 
   return (
     <main className={css.room}>
@@ -44,13 +43,14 @@ function Table({ onLeave }: { onLeave: () => void }) {
         items={[
           isHost && phase !== 'bet' && { label: 'Cài đặt phòng', run: () => openDialog('settings') },
           phase !== 'bet' && !room!.tvId && !viewer && !room!.tour && { label: 'Dùng máy này làm màn hình TV', run: () => baucua.toggleTv() },
+          runs && phase === 'bet' && data.auto && { label: 'Dừng sau ván này', run: () => baucua.act({ t: 'pause' }) },
           isHost && room!.allowBots && baucua.hasFreeSeat() && { label: 'Thêm bot', run: () => baucua.addBot() }
         ]}
       />
       <div className={css.body} data-remote={remote || undefined}>
         <section className={css.stage}>
           {!remote && <Bowl />}
-          <p className={css.message} role="status">{message}{endsAt > 0 && phase === 'bet' && <Clock key={endsAt} endsAt={endsAt} mine={canBet} />}</p>
+          <p className={css.message} role="status">{message}{endsAt > 0 && <Clock key={endsAt} endsAt={endsAt} mine={canBet} />}</p>
         </section>
 
         <ul className={css.board}>
@@ -76,16 +76,7 @@ function Table({ onLeave }: { onLeave: () => void }) {
         </ul>
 
         <section className={css.controls}>
-          {room!.tour && !canBet ? null : isBanker ? (
-            phase === 'bet'
-              ? <button type="button" className="btn btn-main btn-big" onClick={() => baucua.act({ t: 'open' })}>{someoneBet ? 'Mở bát' : 'Mở bát, chưa ai đặt'}</button>
-              : <>
-                <button type="button" className="btn btn-main btn-big" disabled={players.length < 2} onClick={() => baucua.act({ t: 'start' })}>{phase === 'idle' ? 'Lắc' : 'Lắc ván mới'}</button>
-                {players.length > 1
-                  ? <button type="button" className="btn btn-big" onClick={() => baucua.act({ t: 'pass' })}>Nhường cái</button>
-                  : isHost && room!.allowBots && <button type="button" className="btn btn-big" onClick={() => baucua.addBot()}>Thêm bot</button>}
-              </>
-          ) : canBet && (
+          {canBet && (
             <>
               <div role="group" aria-label="Chọn thẻ" className={css.chips}>
                 {[1, 2, 5].map(n => (
@@ -93,13 +84,21 @@ function Table({ onLeave }: { onLeave: () => void }) {
                 ))}
               </div>
               <button type="button" className="btn btn-big" disabled={!totalOf(me!.bets)} onClick={() => baucua.act({ t: 'clear' })}>Rút lại hết</button>
+              {runs && <button type="button" className="btn btn-big" onClick={() => baucua.act({ t: 'open' })}>Mở bát luôn</button>}
+            </>
+          )}
+          {runs && phase !== 'bet' && (
+            <>
+              <button type="button" className="btn btn-main btn-big" onClick={() => baucua.act({ t: 'start' })}>{phase === 'idle' ? 'Bắt đầu' : data.auto ? 'Lắc luôn' : 'Lắc tiếp'}</button>
+              {data.auto && <button type="button" className="btn btn-big" onClick={() => baucua.act({ t: 'pause' })}>Tạm dừng</button>}
+              {phase === 'idle' && players.length < 2 && room!.allowBots && <button type="button" className="btn btn-big" onClick={() => baucua.addBot()}>Thêm bot</button>}
             </>
           )}
         </section>
 
         <section className="people" aria-label="Người chơi">
           {(remote ? [me!] : players).map(p => (
-            <Person key={p.id} player={p} on={p === banker} note={p === banker ? 'Nhà cái' : p.net === null ? (totalOf(p.bets) ? `Đặt ${totalOf(p.bets)}` : 'Chưa đặt') : undefined} />
+            <Person key={p.id} player={p} note={phase === 'idle' ? undefined : p.net === null ? (totalOf(p.bets) ? `Đặt ${totalOf(p.bets)}` : 'Chưa đặt') : undefined} />
           ))}
         </section>
         {phase === 'result' && !remote && (

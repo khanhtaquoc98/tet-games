@@ -11,7 +11,7 @@ const SHOUTS = {
   tienlen: ['Chặt nè!', 'Đánh lẹ đi!', 'Thối heo rồi!', 'Hay quá!'],
   poker: ['All-in luôn!', 'Dám theo không?', 'Bịp hả?', 'Hay quá!'],
   binh: ['Xếp lẹ đi!', 'Lủng rồi!', 'Bắt sập nè!', 'Hay quá!'],
-  baucua: ['Mở bát đi!', 'Bầu ơi!', 'Trúng rồi!', 'Cái ăn hết!'],
+  baucua: ['Đặt lẹ đi!', 'Bầu ơi!', 'Trúng rồi!', 'Trượt hết rồi!'],
   cangua: ['Đổ lẹ đi!', 'Đá nè!', 'Sáu đi sáu!', 'Hay quá!'],
   oanquan: ['Ăn quan nè!', 'Rải lẹ đi!', 'Hết quan rồi!', 'Hay quá!'],
   caro: ['Chặn nè!', 'Đánh lẹ đi!', 'Thua chắc!', 'Hay quá!'],

@@ -20,7 +20,7 @@
 @keyframes call { from { transform: translateY(-14px) rotate(-4deg); } }
 
 /* Ticket: the scanned paper, played on directly */
-.tickets { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
+.tickets { --n: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 20px; }
 .ticket { position: relative; flex: 1 1 300px; max-width: 540px; align-self: flex-start; border-radius: 3px; overflow: hidden; background: var(--paper); }
 .ticket img { display: block; width: 100%; height: auto; }
 .block { position: absolute; display: grid; grid-template: repeat(3, 1fr) / repeat(9, 1fr); }
@@ -90,4 +90,48 @@
   .kinh { gap: 12px; padding-inline: 14px; }
   .kinh p { flex: 1; font-size: .95rem; }
   .kinh button { min-width: 108px; }
+}
+@media (min-width: 561px) and (max-width: 900px) {
+  /* The called number, the whole ticket and the Kinh bar on one screen */
+  .ticket { flex: none; width: min(100%, max(320px, (100dvh - 350px) * .6)); max-width: none; }
+}
+
+/* Wide screens: the whole ticket on the left, everything to watch and press on the right. Nothing hides
+   behind a bar and the page itself does not scroll while playing */
+@media (min-width: 901px) {
+  .room[data-fit] {
+    --side: clamp(310px, calc(28 * var(--vw)), 420px); --gap: clamp(20px, calc(2.4 * var(--vw)), 40px); --high: max(440px, 100dvh - 106px);
+    display: flex; flex-direction: column; height: 100dvh; min-height: 546px; padding-bottom: 0;
+  }
+  /* After a round a button sits above the ticket */
+  .room[data-fit]:has(.main > :global(.btn)) { --high: max(440px, 100dvh - 172px); }
+  .room[data-fit] .main > :global(.btn) { justify-self: center; }
+  .room[data-fit] .layout {
+    flex: 1; min-height: 0; grid-template: 'main call' auto 'main kinh' auto 'main side' minmax(0, 1fr) / auto var(--side);
+    justify-content: center; align-items: stretch; gap: 14px var(--gap); width: 100%; max-width: none; padding-block: 20px;
+  }
+  .room[data-fit] .layout[data-empty] { grid-template: 'main' auto 'call' auto 'side' minmax(0, 1fr) / minmax(0, 560px); }
+  .room[data-fit] .main { grid-area: main; align-content: start; overflow-y: auto; }
+  .room[data-fit] .tickets { flex-wrap: wrap; gap: 16px; }
+  .room[data-fit] .ticket {
+    flex: none; max-width: none;
+    width: max(240px, min(var(--high) * .598, (100 * var(--vw) - 2 * var(--gutter) - var(--side) - var(--gap) - 16px * (var(--n) - 1)) / var(--n)));
+  }
+  .room[data-fit] .caller { grid-area: call; min-width: 0; }
+  .room[data-fit] .recent { --cell: min(40px, (var(--side) - 122px) / 7); }
+  .room[data-fit] .controls > * { padding-inline: 8px; }
+  .room[data-fit] .side { grid-area: side; order: 0; display: flex; flex-direction: column; gap: 14px; min-height: 0; overflow-y: auto; }
+  .room[data-fit] .side > * { flex: none; }
+  .room[data-fit] .board { order: 1; }
+  .room[data-fit] .players { order: 2; flex: 1 0 108px; min-height: 108px; align-content: start; overflow-y: auto; }
+  .room[data-fit] .kinh { grid-area: kinh; position: static; justify-content: space-between; gap: 14px; padding: 12px 12px 12px 16px; border-radius: 4px; }
+  .room[data-fit] .kinh p { flex: 1; }
+  .room[data-fit] .kinh button { min-width: 116px; }
+}
+@media (min-width: 901px) and (max-height: 820px) {
+  .room[data-fit] .board li { aspect-ratio: 8 / 5; }
+  .room[data-fit] .layout, .room[data-fit] .side { row-gap: 10px; }
+  .room[data-fit] .current { width: 64px; }
+  .room[data-fit] .kinh { padding-block: 6px; }
+  .room[data-fit] .controls > * { font-size: .92rem; }
 }

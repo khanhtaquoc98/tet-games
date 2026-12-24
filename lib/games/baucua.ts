@@ -14,7 +14,10 @@ export interface Bettor extends Player {
 }
 interface Data extends BoardData<Bettor> {
   phase: 'idle' | 'bet' | 'result';
-  bankerId: string | null;
+  /** Shakes again by itself after each round. */
+  auto: boolean;
+  /** Rounds in a row in which no person bet. */
+  idle: number;
   dice: number[] | null;
   round: number;
 }
@@ -24,52 +27,46 @@ const LIMIT = 20;
 const noBets = () => [0, 0, 0, 0, 0, 0];
 export const totalOf = (bets: number[]) => bets.reduce((a, b) => a + b, 0);
 
+/** Seconds to look at the dice before the next shake. */
+const GAP = 8;
+const BET_TIME = 20;
+/** Rounds without a bet from any person before the machine stops shaking for nobody. */
+const IDLE_ROUNDS = 3;
+
+/** The machine is the bank: everyone bets, and it shakes and opens by the clock. */
 export const baucua: Board<Bettor, Data> = new Board<Bettor, Data>({
-  create: () => ({ status: 'waiting', players: [], endsAt: 0, results: null, phase: 'idle', bankerId: null, dice: null, round: 0 }),
-  seat(player, data) {
-    // A person takes the bank over from a bot that sat down first
-    if (!data.bankerId || (!data.round && !player.isBot && data.players.find(p => p.id === data.bankerId)?.isBot)) data.bankerId = player.id;
-    return { ...player, bets: noBets(), net: null };
-  },
+  create: () => ({ status: 'waiting', players: [], endsAt: 0, results: null, phase: 'idle', auto: false, idle: 0, dice: null, round: 0 }),
+  seat: player => ({ ...player, bets: noBets(), net: null }),
   isOpen: () => true,
-  standIn: (action): Bettor | null => (action.t === 'start' || action.t === 'open' ? baucua.find(baucua.data.bankerId) : null),
+  standIn: () => ({ id: state.room!.tvId }) as Bettor,
   act(player, action) {
     const { data } = baucua;
-    const isBanker = player.id === data.bankerId;
-    // In a tour the clock opens the bowl, or the banker could do it before anyone has placed a chip
-    if (state.room!.tour && !['bet', 'clear'].includes(action.t)) return;
-    if (action.t === 'bet') {
+    const room = state.room!;
+    if (action.t === 'bet' && player.bets) {
       const face = Number(action.face);
       const amount = Number(action.amount);
-      const unit = state.room!.bet;
-      if (data.phase !== 'bet' || isBanker || !(face in player.bets) || ![1, 2, 5].includes(amount / unit)) return;
-      const next = Math.min(LIMIT * unit, player.bets[face] + amount);
+      if (data.phase !== 'bet' || !(face in player.bets) || ![1, 2, 5].includes(amount / room.bet)) return;
+      const next = Math.min(LIMIT * room.bet, player.bets[face] + amount);
       if (next === player.bets[face]) return;
       player.bets[face] = next;
-    } else if (action.t === 'clear' && data.phase === 'bet') player.bets = noBets();
-    else if (action.t === 'start' && isBanker && data.phase !== 'bet' && data.players.length > 1) return shake();
-    else if (action.t === 'open' && isBanker && data.phase === 'bet') return open();
-    else if (action.t === 'pass' && isBanker && data.phase !== 'bet') passBank();
+    } else if (action.t === 'clear' && player.bets && data.phase === 'bet') player.bets = noBets();
+    // In a tour only the clock decides
+    else if (room.tour || (player.id !== room.hostId && player.id !== room.tvId)) return;
+    else if (action.t === 'start' && data.phase !== 'bet' && data.players.length) {
+      Object.assign(data, { auto: true, idle: 0 });
+      return shake();
+    } else if (action.t === 'open' && data.phase === 'bet') return open();
+    else if (action.t === 'pause' && data.auto) pause();
     else return;
     baucua.push();
   },
-  left(player) {
-    const { data } = baucua;
-    if (player.id !== data.bankerId) return;
-    const next = data.players.find(p => !p.isBot) ?? data.players[0];
-    data.bankerId = next?.id ?? null;
-    if (next) next.bets = noBets(); // the banker does not play against himself
-  },
+  left() {},
   resume() {
     if (baucua.data.phase === 'bet') countdown();
     else if (baucua.data.phase === 'result') autoStart();
   },
   tour: {
-    start() {
-      // Everyone is banker in turn
-      if (baucua.data.round) passBank();
-      shake();
-    },
+    start: () => shake(),
     outcome: () => ({ places: groupBy(baucua.data.players, p => p.roomScore) })
   },
   changed(before, after) {
@@ -83,12 +80,11 @@ export const baucua: Board<Bettor, Data> = new Board<Bettor, Data>({
   }
 });
 
-function passBank() {
+/** The bowl on the table is still opened; no new one follows. */
+function pause() {
   const { data } = baucua;
-  const people = data.players;
-  const at = people.findIndex(p => p.id === data.bankerId);
-  data.bankerId = people[(at + 1) % people.length].id;
-  autoStart();
+  data.auto = false;
+  if (data.phase === 'result') baucua.clearTimers();
 }
 
 function shake() {
@@ -97,10 +93,10 @@ function shake() {
   Object.assign(data, { status: 'playing', phase: 'bet', dice: null, round: data.round + 1 });
   data.players.forEach(p => { p.bets = noBets(); p.net = null; });
   countdown();
-  data.players.filter(p => p.isBot && p.id !== data.bankerId).forEach(bot => {
+  data.players.filter(p => p.isBot).forEach(bot => {
     for (let i = 0; i < 1 + Math.floor(Math.random() * 3); i++) {
       baucua.later(1500 + Math.random() * 5000, () => {
-        if (data !== baucua.data || data.phase !== 'bet' || bot.id === data.bankerId || !baucua.find(bot.id)) return;
+        if (data !== baucua.data || data.phase !== 'bet' || !baucua.find(bot.id)) return;
         bot.bets[Math.floor(Math.random() * 6)] += state.room!.bet * [1, 1, 2, 5][Math.floor(Math.random() * 4)];
         baucua.push();
       });
@@ -110,8 +106,7 @@ function shake() {
 }
 
 function countdown() {
-  const isBotBank = baucua.find(baucua.data.bankerId)?.isBot;
-  baucua.deadline(state.room?.turnTime || (isBotBank ? 20 : 0), open);
+  baucua.deadline(state.room?.turnTime || BET_TIME, open);
 }
 
 function open() {
@@ -119,29 +114,20 @@ function open() {
   baucua.clearTimers();
   // Rolled only now, so nobody can read the dice while bets are still open
   const dice = rollDice();
-  let bank = 0;
+  data.idle = data.players.some(p => !p.isBot && totalOf(p.bets)) ? 0 : data.idle + 1;
   for (const p of data.players) {
-    if (p.id === data.bankerId) continue;
     p.net = payout(p.bets, dice);
     p.roomScore += p.net;
-    bank -= p.net;
-  }
-  const banker = baucua.find(data.bankerId);
-  if (banker) {
-    banker.net = bank;
-    banker.roomScore += bank;
   }
   Object.assign(data, { status: 'finished', phase: 'result', dice });
+  if (data.idle >= IDLE_ROUNDS) data.auto = false;
   autoStart();
   baucua.push();
 }
 
-/** A bot does not press buttons. */
 function autoStart() {
-  if (state.room!.tour) return;
-  if (baucua.find(baucua.data.bankerId)?.isBot) baucua.later(6000, () => {
-    if (baucua.find(baucua.data.bankerId)?.isBot && baucua.data.phase !== 'bet') shake();
-  });
+  // A tour starts its own rounds
+  if (!state.room!.tour && baucua.data.auto) baucua.deadline(GAP, shake);
 }
 
 export const game = baucua.module;

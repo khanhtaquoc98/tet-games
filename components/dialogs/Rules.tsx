@@ -44,9 +44,9 @@ const POKER = [
   ['Hết chip', 'Ngồi xem tới hết tour, không được phát thêm. Rời bàn rồi vào lại trong tour vẫn giữ số chip cũ. Còn ít chip hơn mù thì đặt hết số còn lại.']
 ];
 const BAUCUA = [
-  ['Đặt', 'Nhà cái lắc xong, mọi người đặt điểm vào nai, bầu, gà, cá, cua, tôm. Đặt nhiều ô cũng được.'],
+  ['Đặt', 'Máy lắc xong, mọi người đặt điểm vào nai, bầu, gà, cá, cua, tôm. Đặt nhiều ô cũng được.'],
   ['Mở bát', 'Có 3 hột. Ô của bạn ra 1 hột thì ăn 1 lần, 2 hột ăn 2 lần, 3 hột ăn 3 lần. Không ra thì mất điểm đã đặt.'],
-  ['Nhà cái', 'Nhà cái ăn điểm người thua và trả điểm người thắng. Hết ván có thể nhường cái cho người kế tiếp.']
+  ['Máy làm cái', 'Ai cũng được đặt. Hết giờ máy tự mở bát, cộng trừ điểm rồi tự lắc ván mới. Chủ phòng có thể mở bát sớm hoặc tạm dừng.']
 ];
 const CANGUA = [
   ['Ra quân', 'Đổ được 1 hoặc 6 thì đưa một ngựa ra. Đổ 1 hoặc 6 còn được đổ thêm lần nữa.'],
