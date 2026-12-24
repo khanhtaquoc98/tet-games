@@ -9,7 +9,7 @@
 /* The plate, the dice on it, and the bowl that hides them */
 .plate { position: relative; margin-top: 34px; width: min(100%, 300px); aspect-ratio: 2 / 1; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(closest-side, #fbfaf4 0 72%, #1f6fb5 73% 76%, #f4f1e6 77%); overflow: visible; }
 .dice { display: flex; gap: 8px; }
-.dice span { width: 62px; padding: 3px; border-radius: 10px; background: #fff; box-shadow: 0 5px 0 #c9c6ba, 0 7px 8px rgb(0 0 0 / .3); }
+.dice span { width: 62px; padding: 4px; border-radius: 12px; background: #fff; box-shadow: 0 5px 0 #c9c6ba, 0 7px 8px rgb(0 0 0 / .3); }
 .dice span:nth-child(1) { rotate: -9deg; }
 .dice span:nth-child(2) { translate: 0 10px; rotate: 5deg; }
 .dice span:nth-child(3) { rotate: 12deg; }
@@ -21,15 +21,20 @@
 @keyframes lift { from { opacity: 1; } to { opacity: 0; transform: translateY(-70px) rotate(-14deg); } }
 .message { display: flex; align-items: center; gap: 12px; min-height: 48px; font-weight: 600; text-align: center; }
 
-.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 3px; align-self: start; padding: 3px; background: var(--ink); }
-.board button { position: relative; display: grid; justify-items: center; align-content: center; width: 100%; aspect-ratio: 1 / 1.12; padding: 4px; border: 0; background: var(--paper); color: var(--ink); }
+/* One printed sheet: six framed pictures on the same paper */
+.board { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-self: start; padding: 10px; border-radius: 4px; background: #faf7ee; box-shadow: 0 10px 24px rgb(0 0 0 / .28); }
+.board button { position: relative; display: grid; justify-items: center; align-content: center; gap: 4px; width: 100%; height: 100%; padding: 12px 8px 10px; border: 0; background: none; color: var(--ink); isolation: isolate; }
+.board button::before { content: ''; position: absolute; inset: 0; z-index: -1; border: 36px solid transparent; border-image: url(/baucua/frame.svg) 40 stretch; }
 .board button:disabled { cursor: default; }
-.board img { width: 74%; height: auto; }
-.board b { justify-self: start; padding-left: 6px; line-height: 1.2; }
-.board small { position: absolute; left: 6px; top: 4px; font-size: .8rem; font-weight: 600; color: var(--ink-soft); }
-.board [data-hit] { background: var(--mai); }
-.board [data-miss] img { opacity: .4; }
-.board .chip { position: absolute; right: 6px; bottom: 8px; }
+.board button:active:not(:disabled) img { scale: .96; }
+.board img { width: 90%; height: auto; }
+.name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 8px; line-height: 1.2; }
+.name b { color: #0b6b3a; font-size: 1.15rem; }
+.name small { color: var(--ink-soft); font-size: .85rem; font-weight: 600; }
+.board [data-hit] { background: var(--mai); border-radius: 14px; }
+.board [data-hit] b { color: var(--ink); }
+.board [data-miss] img { opacity: .32; }
+.board .chip { position: absolute; right: 12%; bottom: 20%; box-shadow: 0 3px 5px rgb(0 0 0 / .4); }
 
 .chip { display: grid; place-items: center; min-width: 40px; height: 40px; padding: 0 6px; border: 3px dashed #fff; border-radius: 20px; background: var(--red); background-clip: border-box; color: #fff; font: 400 1.05rem/1 var(--numeral); }
 .chips { display: flex; gap: 8px; }
@@ -42,8 +47,14 @@
   .body { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'stage' 'board' 'controls' 'nets' 'people'; grid-template-rows: none; align-content: start; gap: 12px; padding-top: 14px; padding-inline: 12px; }
   .plate { width: 210px; }
   .dice span { width: 46px; }
-  .board button { aspect-ratio: 1 / 1; }
-  .board img { width: 64%; }
-  .board .chip { right: 3px; bottom: 3px; min-width: 36px; height: 36px; }
+  .board { gap: 3px; padding: 5px; margin-inline: -4px; }
+  .board button { padding: 6px 3px 10px; gap: 2px; align-content: start; }
+  .board button::before { border-width: 25px; }
+  .board img { width: 96%; }
+  .name { min-height: 2.3em; align-content: start; }
+  .name b { font-size: 1rem; }
+  .name small { font-size: .75rem; }
+  .board .chip { right: 4px; bottom: 2.4em; min-width: 36px; height: 36px; }
   .controls { position: sticky; bottom: 0; z-index: 5; margin-inline: -12px; padding: 8px 12px max(8px, env(safe-area-inset-bottom)); background: var(--shutter); }
 }
+@media (max-width: 350px) { .name small { font-size: .66rem; } }

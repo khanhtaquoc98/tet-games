@@ -10,6 +10,9 @@ import { Score } from '../ui';
 import { Bowl, Face } from './parts';
 import css from './tv.module.css';
 
+/** Bets that fit beside one picture. */
+const TAGS = 6;
+
 /** The bowl and everybody's chips. Each phone only places its own. */
 export default function BauCuaTv({ onLeave }: { onLeave: () => void }) {
   useApp();
@@ -58,7 +61,10 @@ export default function BauCuaTv({ onLeave }: { onLeave: () => void }) {
               <li key={face.id} data-hit={hits || undefined} data-miss={(dice && !hits) || undefined}>
                 <Face face={i} />
                 <b>{face.name}{hits > 1 && ` ×${hits}`}</b>
-                <span>{bets.map(p => <small key={p.id}>{p.name} <strong>{p.bets[i]}</strong></small>)}</span>
+                <span>
+                  {bets.slice(0, bets.length > TAGS ? TAGS - 1 : TAGS).map(p => <small key={p.id}><i>{p.name}</i> <strong>{p.bets[i]}</strong></small>)}
+                  {bets.length > TAGS && <small>+{bets.length - TAGS + 1} người</small>}
+                </span>
               </li>
             );
           })}

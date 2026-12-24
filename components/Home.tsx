@@ -42,7 +42,7 @@ function Picture({ type }: { type: GameType }) {
   );
   if (type === 'baucua') return (
     <span className={css.faces} aria-hidden>
-      {FACES.map(f => <img key={f.id} src={`/baucua/${f.id}.svg`} width={100} height={100} alt="" />)}
+      {FACES.map(f => <img key={f.id} src={`/baucua/${f.id}-hot.webp`} width={200} height={200} alt="" />)}
     </span>
   );
   if (type === 'oanquan') return (

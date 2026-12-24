@@ -66,9 +66,8 @@ function Table({ onLeave }: { onLeave: () => void }) {
                   onClick={() => baucua.act({ t: 'bet', face: i, amount: chip * unit })}
                 >
                   <Face face={i} />
-                  <b>{face.name}{hits > 1 && ` ×${hits}`}</b>
+                  <span className={css.name}><b>{face.name}{hits > 1 && ` ×${hits}`}</b>{!remote && all > mine && <small>Cả bàn {all}</small>}</span>
                   {mine > 0 && <span className={css.chip}>{mine}</span>}
-                  {!remote && all > mine && <small>Cả bàn {all}</small>}
                 </button>
               </li>
             );
