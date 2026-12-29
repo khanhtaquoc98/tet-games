@@ -81,7 +81,6 @@
 .raises small { font-size: .88rem; font-weight: 600; }
 .raises .allin { background: #7a4bc0; }
 .ask { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.leave { display: none; }
 
 /* Short phones: the browser bars take a lot */
 @media (max-width: 759px) and (max-height: 740px) and (min-height: 600px) {
@@ -162,9 +161,6 @@
 @media (min-width: 760px) and (max-width: 959px) and (min-height: 600px) {
   .hole > *, .hole[data-seen] > * { margin: 0; }
   .hole > :first-child, .hole[data-seen] > :first-child { margin-right: -14px; }
-}
-@media (min-width: 1180px) and (min-height: 600px) {
-  .leave { position: fixed; right: 20px; bottom: 16px; display: block; min-height: 44px; padding: 4px 12px; border: 0; background: none; color: #ff8a85; font-weight: 600; }
 }
 
 /* A phone on its side: table left, buttons right */

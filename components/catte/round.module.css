@@ -1,0 +1,59 @@
+/* The poker table with six seats, and room in the middle for a hand of six */
+.table.table { --blue: #5b93ff; --amber: #ffb547; grid-template: 'p3 p4 p5' auto 'left say right' 1fr 'own own own' auto 'me me me' auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-content: stretch; padding-block: 26px 14px; }
+.seat.seat:is([data-place='1'], [data-place='2']) { grid-area: left; }
+.seat.seat:is([data-place='6'], [data-place='7']) { grid-area: right; }
+.seat small[data-tung] { font-weight: 700; color: #ffd27a; }
+.seat [data-top] .played { border-radius: calc(var(--w) * .11); box-shadow: 0 0 0 3px var(--amber); }
+.seat[data-out] .front [data-empty] { visibility: hidden; }
+.front { --w: 42px; display: flex; justify-content: center; margin-top: 6px; }
+.front > * { display: block; }
+.seat[data-mine] .front { position: absolute; left: calc(100% + 10px); top: 50%; translate: 0 -50%; margin: 0; }
+.front[data-lost] .played { filter: brightness(.5); }
+.played { transition: filter .2s; animation: played .2s ease-out; }
+@keyframes played { from { transform: translateY(20px); } }
+
+.say { grid-area: say; align-self: center; display: grid; justify-items: center; gap: 2px; text-align: center; line-height: 1.3; }
+.say b { min-height: 1.3em; font-size: 1.1rem; text-wrap: balance; }
+.say small, .say span { color: var(--on-shutter-soft); }
+.say span { min-height: 1.3em; font-size: .92rem; text-wrap: balance; }
+
+.own { --w: clamp(38px, calc((100 * var(--vw) - 78px) / 6), 74px); grid-area: own; min-height: calc(var(--w) * 1.4); display: grid; justify-content: center; margin-bottom: -4px; }
+.white { display: flex; gap: 5px; }
+
+@media (max-width: 759px) and (max-height: 640px) {
+  .front { --w: 32px; margin-top: 4px; }
+  .say small { font-size: .84rem; }
+}
+@media (max-width: 359px) { .seat[data-mine] .front { left: calc(100% + 8px); } }
+
+@media (min-width: 760px) and (min-height: 600px) {
+  .front, .seat[data-mine] .front { --w: clamp(38px, min(7.4dvh, 5 * var(--vw)), 62px); margin: 0; }
+  .seat[data-mine] .front { left: calc(100% + 14px); }
+  .own { --w: clamp(48px, min(11dvh, 9.6 * var(--vw) - 34px), 80px); }
+  /* My cards rest on my name, the talk keeps the middle */
+  .table.table { padding: 0; }
+  .say { margin-block: auto; }
+  .own { margin: 0 0 2px; }
+  .say b { font-size: 1.3rem; }
+  .say span { font-size: 1rem; }
+  /* On the TV the table takes all there is, and everything on it grows along */
+  .table.table[data-big] { width: 100%; height: 100%; min-height: 0; max-height: none; }
+  .table[data-big] .own:empty { display: none; }
+  .table[data-big] .front { --w: clamp(44px, 9dvh, 84px); }
+  .table[data-big] .say b { font-size: 1.6rem; }
+  .table[data-big] .say span, .table[data-big] .say small { font-size: 1.15rem; }
+}
+@media (min-width: 1600px) and (min-height: 860px) {
+  .table[data-big] { zoom: 1.4; }
+  .table[data-big] .front { --w: 82px; }
+}
+@media (min-width: 2400px) and (min-height: 1200px) { .table[data-big] { zoom: 2; } }
+
+@media (max-height: 599px) and (min-width: 600px) {
+  .table.table { grid-template: 'p3 p4 p5' auto 'left say right' auto 'me own own' auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
+  .table.table { padding-block: 0; }
+  .seat { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+  .front, .seat[data-mine] .front { --w: 38px; position: static; translate: none; margin: 0; }
+  .say b { font-size: 1rem; }
+  .own { --w: clamp(38px, calc((66 * var(--vw) - 230px) / 6), 60px); align-self: end; }
+}

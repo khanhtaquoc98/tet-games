@@ -5,7 +5,7 @@ import { tourHooks } from '@/lib/app';
 import { GAMES } from '@/lib/catalog';
 import { closeDialog, openDialog, state, toggleChat, useApp, type DialogName } from '@/lib/store';
 
-export function Sheet({ title, onClose = closeDialog, children }: { title: string; onClose?: () => void; children: React.ReactNode }) {
+export function Sheet({ title, onClose = closeDialog, className = '', children }: { title: string; onClose?: () => void; className?: string; children: React.ReactNode }) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -14,7 +14,7 @@ export function Sheet({ title, onClose = closeDialog, children }: { title: strin
   return (
     <dialog
       ref={ref}
-      className="sheet"
+      className={`sheet ${className}`}
       aria-label={title}
       onCancel={e => { e.preventDefault(); onClose(); }}
       onClick={e => { if (e.target === ref.current) onClose(); }}
@@ -99,7 +99,7 @@ export function Trouble() {
 export function RoomBar({ detail, onLeave, items, children }: {
   detail: string; onLeave: () => void; items: Item[]; children?: React.ReactNode;
 }) {
-  const { room, unread, viewer, tour, user } = useApp();
+  const { room, unread, viewer, tour, user, status } = useApp();
   const isTour = !!room!.tour;
   const runsTour = isTour && !!tour && tour.hostId === user?.id;
   const [open, setOpen] = useState(false);
@@ -116,6 +116,11 @@ export function RoomBar({ detail, onLeave, items, children }: {
       document.removeEventListener('keydown', close);
     };
   }, [open]);
+  const leave = () => {
+    // A tour asks by itself
+    if (status === 'playing' && !viewer && !isTour && !confirm('Đang chơi dở ván. Rời bàn luôn?')) return;
+    onLeave();
+  };
   const dialogItem = (label: string, name: DialogName): Item => ({ label, run: () => openDialog(name) });
   const all = [
     ...items,
@@ -125,8 +130,6 @@ export function RoomBar({ detail, onLeave, items, children }: {
     dialogItem('Luật chơi', 'rules'),
     runsTour && { label: 'Dừng bàn này', run: () => { if (confirm('Dừng bàn này và giữ điểm đang có?')) tourHooks.stopTable(room!.id); } },
     runsTour && { label: 'Kết thúc tour', run: () => { if (confirm('Kết thúc tour ngay bây giờ và trao giải theo điểm đang có?')) tourHooks.end(); } },
-    isTour && viewer && { label: 'Thôi xem', run: onLeave },
-    (!isTour || !viewer) && { label: isTour ? 'Rời tour' : 'Rời phòng', run: onLeave }
   ].filter(Boolean) as Exclude<Item, false | null | undefined>[];
 
   return (
@@ -143,9 +146,14 @@ export function RoomBar({ detail, onLeave, items, children }: {
         : viewer
           ? <button type="button" className="btn btn-main" onClick={() => window.location.assign(`/room/${room!.id}`)}>Vào chơi</button>
           : <button type="button" className="btn btn-main" onClick={() => openDialog('invite')}>Mời</button>}
-      <button type="button" className="btn" style={{ position: 'relative' }} onClick={toggleChat}>
-        Chat{unread > 0 && <i className="dot"><span className="sr">{unread} tin mới</span></i>}
+      <button type="button" className="btn" style={{ position: 'relative' }} aria-label="Chat" onClick={toggleChat}>
+        <svg className="bar-icon" viewBox="0 0 24 24" aria-hidden><path d="M4 4.5h16v11.5h-9.5L6 20v-4H4z" /></svg><span className="bar-word">Chat</span>{unread > 0 && <i className="dot"><span className="sr">{unread} tin mới</span></i>}
       </button>
+      {!(isTour && viewer) && (
+        <button type="button" className="btn bar-leave" aria-label={isTour ? 'Rời tour' : 'Rời bàn'} onClick={leave}>
+          <svg className="bar-icon" viewBox="0 0 24 24" aria-hidden><path d="M13 4H5v16h8M10 12h10.5M16.5 7.5L21 12l-4.5 4.5" /></svg><span className="bar-word">{isTour ? 'Rời tour' : 'Rời bàn'}</span>
+        </button>
+      )}
       <div className="menu" ref={ref}>
         <button type="button" className="icon-btn" aria-label="Mở menu phòng" aria-expanded={open} onClick={() => setOpen(!open)}>
           <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden><path d="M3 5.5h16M3 11h16M3 16.5h16" stroke="currentColor" strokeWidth="2.4" /></svg>

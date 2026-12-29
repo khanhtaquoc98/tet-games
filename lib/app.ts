@@ -17,6 +17,7 @@ const loaders: Record<GameType, () => Promise<GameModule>> = {
   loto: async () => (await import('./games/loto')).loto,
   tienlen: async () => (await import('./games/tienlen')).tienlen,
   binh: async () => (await import('./games/binh')).game,
+  catte: async () => (await import('./games/catte')).game,
   poker: async () => (await import('./games/poker')).game,
   baucua: async () => (await import('./games/baucua')).game,
   cangua: async () => (await import('./games/cangua')).game,

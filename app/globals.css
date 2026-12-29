@@ -110,6 +110,14 @@ h1, h2, h3 { font-weight: 700; line-height: 1.25; text-wrap: balance; }
 .bar-title b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bar-title small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--on-shutter-soft); font-size: .84rem; }
 .bar .btn { padding-inline: 12px; }
+.bar-icon { display: none; flex: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.bar .bar-leave { color: #ff9d98; }
+@media (max-width: 640px) {
+  .bar { gap: 4px; }
+  .bar-icon { display: block; }
+  .bar-word { display: none; }
+  .bar .btn:has(> .bar-icon) { width: 42px; padding-inline: 0; }
+}
 .menu { position: relative; }
 .menu > div { position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; display: grid; min-width: 220px; padding: 6px; border-radius: 8px; background: var(--paper); color: var(--ink); box-shadow: 0 8px 28px rgb(6 40 41 / .5); }
 .menu > div button { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 4px; background: none; text-align: left; }

@@ -1,4 +1,4 @@
-export type GameType = 'tienlen' | 'loto' | 'binh' | 'poker' | 'baucua' | 'cangua' | 'oanquan' | 'caro' | 'cotuong' | 'covua';
+export type GameType = 'tienlen' | 'loto' | 'binh' | 'catte' | 'poker' | 'baucua' | 'cangua' | 'oanquan' | 'caro' | 'cotuong' | 'covua';
 export type GameStatus = 'waiting' | 'playing' | 'finished';
 
 export interface User {

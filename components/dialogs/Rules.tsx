@@ -31,6 +31,14 @@ const BINH = [
   ['Binh lủng', 'Xếp sai thứ tự mạnh yếu thì thua cả 3 chi, tính như bị bắt sập.'],
   ['Tới trắng', 'Thắng ngay mỗi người: sảnh rồng đồng chất 26, sảnh rồng 13, đồng màu 10, năm đôi một sám 8, sáu đôi, ba thùng hoặc ba sảnh 6.']
 ];
+const CATTE = [
+  ['Chia bài', 'Mỗi người 6 lá, đánh 6 vòng. A lớn nhất, 2 nhỏ nhất. Người thắng ván trước ra bài trước, ván đầu thì máy chọn.'],
+  ['Mỗi vòng', 'Người đầu ra một lá. Tới lượt, bạn đánh lá cùng chất lớn hơn lá đang lớn nhất, hoặc úp một lá bất kỳ. Có bài lớn hơn vẫn được úp. Lá lớn nhất ăn vòng đó và ra bài trước ở vòng sau.'],
+  ['Tùng', 'Ăn được ít nhất một vòng trong 4 vòng đầu là có tùng, được đi tiếp. Không ăn vòng nào là chết tùng, nghỉ luôn. Cả bàn chết tùng thì người còn lại thắng ngay.'],
+  ['Chưng', 'Người ăn vòng 5 lật lá cuối trước, mọi người lật theo. Lá lớn nhất cùng chất với lá đó thắng cả ván.'],
+  ['Tới trắng', 'Chia xong mà có tứ quý, 6 lá đồng chất, hoặc 6 lá không lá nào quá 6 thì thắng ngay. Nhiều người cùng có thì xếp theo thứ tự đó.'],
+  ['Điểm', 'Mỗi người thua trả người thắng điểm một ván. Chết tùng hoặc bị tới trắng thì trả gấp đôi. Chủ phòng đổi được mức phạt chết tùng trong Cài đặt phòng.']
+];
 const POKER = [
   ['Chia bài', 'Mỗi người 2 lá riêng. Giữa bàn lật 3 lá, rồi 1 lá, rồi 1 lá nữa. Ghép 5 lá mạnh nhất trong 7 lá.'],
   ['Mù', 'Hai người ngồi sau người chia (D) đặt trước mù nhỏ và mù lớn. Chỗ chia chuyển một người sau mỗi ván.'],
@@ -83,11 +91,11 @@ const COVUA = [
 const TOUR = [
   ['Chương trình', 'Chủ tour chọn các game, số ván và cách tính điểm của từng game.'],
   ['Bắt cặp', 'Trước mỗi game, máy xếp người ngẫu nhiên: game 2 người thành từng cặp, game 4 người thành từng bàn. Lẻ một người thì người đó may mắn được thắng luôn cả game.'],
-  ['Điểm', 'Game 2 người: thắng +1. Game 4 người: nhất +3, nhì +2, ba +1, bét 0, tính theo từng ván. Poker và bầu cua xếp hạng một lần sau ván cuối, thắng được bao nhiêu người thì +bấy nhiêu. Chủ tour đổi được các số này.'],
+  ['Điểm', 'Game 2 người: thắng +1. Game 4 người: nhất +3, nhì +2, ba +1, bét 0, tính theo từng ván. Cát-tê cũng tính từng ván, hơn bao nhiêu người thì +bấy nhiêu. Poker và bầu cua xếp hạng một lần sau ván cuối, thắng được bao nhiêu người thì +bấy nhiêu. Chủ tour đổi được các số này.'],
   ['Xem ké', 'Đánh xong sớm, được miễn hoặc vào sau thì bấm Xem để coi bàn khác đang chơi. Người xem không thấy bài úp.'],
   ['Rời giữa chừng', 'Mất kết nối quá 40 giây hoặc rời tour thì đối thủ được tính thắng. Quay lại vẫn giữ điểm cũ, chơi tiếp từ game sau.']
 ];
-const RULES: Record<GameType, string[][]> = { loto: LOTO, tienlen: TIENLEN, binh: BINH, poker: POKER, baucua: BAUCUA, cangua: CANGUA, oanquan: OANQUAN, caro: CARO, cotuong: COTUONG, covua: COVUA };
+const RULES: Record<GameType, string[][]> = { loto: LOTO, tienlen: TIENLEN, binh: BINH, catte: CATTE, poker: POKER, baucua: BAUCUA, cangua: CANGUA, oanquan: OANQUAN, caro: CARO, cotuong: COTUONG, covua: COVUA };
 
 function List({ items }: { items: string[][] }) {
   return (

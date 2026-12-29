@@ -4,7 +4,7 @@ import type { GameType } from '../types';
 export type Shape = 'pair' | 'four' | 'all';
 
 const SHAPES: Record<GameType, [Shape, number]> = {
-  loto: ['all', 16], poker: ['all', 8], baucua: ['all', 12],
+  loto: ['all', 16], poker: ['all', 8], baucua: ['all', 12], catte: ['all', 6],
   tienlen: ['four', 4], binh: ['four', 4], cangua: ['four', 4],
   oanquan: ['pair', 2], caro: ['pair', 2], cotuong: ['pair', 2], covua: ['pair', 2]
 };
@@ -25,9 +25,9 @@ export interface TourGame {
   stack?: number;
 }
 
-const ROUNDS: Partial<Record<GameType, number>> = { poker: 3, tienlen: 2, baucua: 5 };
+const ROUNDS: Partial<Record<GameType, number>> = { poker: 3, tienlen: 2, catte: 3, baucua: 5 };
 const TIMES: Record<GameType, number[]> = {
-  loto: [6, 3, 4, 10], tienlen: [20, 15, 30, 45], binh: [60, 45, 90, 120], poker: [30, 15, 60], baucua: [20, 15, 30, 60],
+  loto: [6, 3, 4, 10], tienlen: [20, 15, 30, 45], binh: [60, 45, 90, 120], catte: [20, 15, 30, 45], poker: [30, 15, 60], baucua: [20, 15, 30, 60],
   cangua: [15, 20, 30], oanquan: [30, 60, 120], caro: [30, 60, 120], cotuong: [60, 120, 300], covua: [60, 120, 300]
 };
 export const timesOf = (type: GameType) => [...TIMES[type]].sort((a, b) => a - b);

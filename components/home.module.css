@@ -24,6 +24,10 @@
 .rows { display: grid; align-content: center; gap: 3px; background: var(--shutter-deep); }
 .rows span { display: flex; justify-content: center; gap: 3px; }
 .rows img { width: 13%; height: auto; border-radius: 2px; }
+.rows[data-big] { gap: 5px; }
+.rows[data-big] span { gap: 5px; }
+.rows[data-big] :is(img, i) { width: 19%; border-radius: 4px; }
+.rows i { aspect-ratio: 127 / 177; background: repeating-linear-gradient(45deg, var(--red) 0 4px, #a51f18 4px 8px); box-shadow: inset 0 0 0 2px #fff; }
 .faces { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(3, minmax(0, 1fr)); gap: 6%; padding: 7% 5%; background: #faf7ee; }
 .faces img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
 .stables { display: grid; grid-template: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 10px; background: var(--paper); }
@@ -76,7 +80,7 @@
 .line > :global(.btn) { min-height: 72px; padding-inline: 14px; }
 .isTour { color: var(--ink) !important; background: var(--mai); }
 .loto, .baucua { background: var(--red); }
-.tienlen, .binh, .poker { background: var(--ink); }
+.tienlen, .binh, .catte, .poker { background: var(--ink); }
 .cangua, .caro { background: #1f6fb5; }
 .oanquan { background: #6d7672; }
 .cotuong { background: #8a5526; }

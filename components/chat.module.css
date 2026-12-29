@@ -1,29 +1,59 @@
 /* A room, with the chat in the top right corner where there is width for it */
 .shell { --vw: 1vw; --dock: 0px; min-height: 100dvh; background: var(--shutter); }
-.shell[data-room='poker'] { --shutter: #101218; --shutter-deep: #1d2029; --shutter-line: #3b4150; --on-shutter-soft: #a9b0c0; }
+.shell:is([data-room='poker'], [data-room='catte']) { --shutter: #101218; --shutter-deep: #1d2029; --shutter-line: #3b4150; --on-shutter-soft: #a9b0c0; }
 .dock { display: none; }
 
-.panel { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
-.list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 8px; overflow-wrap: anywhere; }
-.list > [data-system] { opacity: .72; font-size: .92rem; }
-.shouts { display: flex; flex-wrap: wrap; gap: 6px; }
-.shouts .shout { min-height: 40px; padding: 4px 10px; font-size: .92rem; font-weight: 500; }
-.form { display: flex; gap: 8px; }
-.form input { min-width: 0; }
-:global(.sheet) .panel { height: 62dvh; }
+/* Like the chat of a game: lines over the table on dark glass, clearer while someone uses it */
+.panel { --glass: 10 12 17; position: relative; display: flex; flex-direction: column; min-height: 0; color: #f1f3f6; }
+.list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px; font-size: .92rem; line-height: 1.42; overflow-wrap: anywhere; text-shadow: 0 1px 2px rgb(0 0 0 / .85); scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .25) transparent; }
+.list > li { padding-block: 1px; }
+.list > li:first-child { margin-top: auto; }
+.list > [data-system] { color: #b9c1cd; }
+.list > [data-emoji] > span { font-size: 1.6rem; line-height: 1.2; vertical-align: -.12em; }
+.list b { font-weight: 600; color: #7cc4ff; }
+.list b[data-hue='me'] { color: #ffc73a; }
+.list b[data-hue='1'] { color: #8fe3a5; }
+.list b[data-hue='2'] { color: #ff9f8a; }
+.list b[data-hue='3'] { color: #cdb0ff; }
+.list b[data-hue='4'] { color: #7fe3e0; }
 
-/* The newest message, for screens without the panel */
-.pop { position: fixed; z-index: 40; top: calc(env(safe-area-inset-top) + 66px); right: 10px; max-width: min(280px, 76vw); padding: 10px 14px; border: 0; border-radius: 12px 2px 12px 12px; background: var(--paper); color: var(--ink); text-align: left; box-shadow: 0 6px 20px rgb(0 0 0 / .4); overflow-wrap: anywhere; animation: pop .2s ease-out; }
+.form { position: relative; display: flex; align-items: center; border-top: 1px solid rgb(255 255 255 / .16); }
+.form input { flex: 1; min-width: 0; min-height: 42px; padding: 6px 4px 6px 12px; border: 0; outline: 0; background: none; color: #fff; font-size: 1rem; }
+.form input::placeholder { color: #b9c1cd; opacity: 1; }
+.form > button { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; background: none; color: #ccd3dd; }
+.form > button:hover, .form > button[aria-expanded='true'] { color: #ffc73a; }
+.form > button svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.picker { position: absolute; z-index: 1; inset: auto 0 100%; display: grid; gap: 8px; padding: 10px; border-radius: 10px 10px 0 0; background: rgb(24 28 37 / .97); }
+.shouts { display: flex; flex-wrap: wrap; gap: 6px; }
+.shouts button { min-height: 36px; padding: 3px 10px; border: 0; border-radius: 6px; background: rgb(255 255 255 / .12); color: #fff; font-size: .9rem; }
+.emoji { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+.emoji button { min-height: 38px; padding: 0; border: 0; border-radius: 6px; background: none; font-size: 1.45rem; line-height: 1; }
+:is(.emoji, .shouts) button:hover { background: rgb(255 255 255 / .22); }
+
+/* Phones: the same glass, up from the bottom, with the table still showing through */
+.glass.glass { background: rgb(10 12 17 / .8); color: #fff; backdrop-filter: blur(5px); }
+.glass::backdrop { background: rgb(0 0 0 / .18); }
+.glass :global(.sheet-head) { padding: 6px 8px 0 14px; background: none; }
+.glass :global(.sheet-head) h2 { font-size: 1.05rem; }
+.glass :global(.sheet-body) { padding: 0 2px max(4px, env(safe-area-inset-bottom)); }
+.glass .panel { height: 48dvh; }
+
+/* The newest message, for screens without the corner */
+.pop { position: fixed; z-index: 40; top: calc(env(safe-area-inset-top) + 66px); right: 10px; max-width: min(280px, 76vw); padding: 8px 12px; border: 0; border-radius: 8px; background: rgb(10 12 17 / .78); color: #fff; text-align: left; overflow-wrap: anywhere; animation: pop .2s ease-out; }
+.pop b { color: #7cc4ff; }
 /* On a TV the top right corner is the code people scan */
-.shell:has(> main[data-tv]) .pop { top: auto; bottom: 76px; right: 2.4vw; max-width: 32vw; border-radius: 12px 12px 2px 12px; font-size: clamp(1.1rem, 1.7vw, 2.2rem); }
+.shell:has(> main[data-tv]) .pop { top: auto; bottom: 76px; right: 2.4vw; max-width: 32vw; font-size: clamp(1.1rem, 1.7vw, 2.2rem); }
 @keyframes pop { from { opacity: 0; transform: translateY(-8px); } }
 
 @media (min-width: 1180px) and (min-height: 560px) {
-  .shell[data-docked]:not(:has(> main[data-tv])) { --dock: 320px; --vw: calc((100vw - 320px) / 100); padding-right: var(--dock); }
+  .shell[data-docked]:not(:has(> main[data-tv])) { --dock: 320px; --vw: calc((100vw - var(--dock)) / 100); padding-right: var(--dock); }
+  /* A round table leaves its corners free, so it only moves aside as far as its buttons need */
+  .shell[data-docked]:is([data-room='poker'], [data-room='catte']):not(:has(> main[data-tv])) { --dock: max(0px, 1450px - 100vw); }
+  .shell[data-docked] :global(.bar) { margin-right: calc(-1 * var(--dock)); }
   .shell[data-docked]:not(:has(> main[data-tv])) .pop { display: none; }
   .shell:not(:has(> main[data-tv])) .dock { display: block; }
-  .dock .card { position: fixed; display: flex; flex-direction: column; gap: 10px; z-index: 15; top: 12px; right: 12px; width: 296px; height: min(600px, calc(100dvh - 84px)); padding: 12px 14px 14px; border-radius: 14px; background: var(--shutter-deep); box-shadow: inset 0 0 0 1px var(--shutter-line); }
-  .dock h2 { font-size: 1.1rem; }
-  .dock .panel { flex: 1; }
-  .dock .shout { background: var(--shutter); }
+  .dock { position: fixed; z-index: 15; right: 12px; bottom: 12px; width: 308px; }
+  .dock .panel { height: 178px; border-radius: 10px; background: rgb(var(--glass) / .42); transition: height .16s ease-out, background .16s; }
+  .dock .panel:hover { background: rgb(var(--glass) / .6); }
+  .dock .panel:focus-within { height: 280px; background: rgb(var(--glass) / .86); }
 }

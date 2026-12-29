@@ -27,7 +27,7 @@ export function TourRoom({ onLeave }: { onLeave: () => void }) {
           <small>{tour.code}, {players().length} người chơi</small>
         </button>
         <button type="button" className="btn btn-main" onClick={() => openDialog('invite')}>Mời</button>
-        <button type="button" className="btn" style={{ position: 'relative' }} onClick={toggleChat}>Chat{unread > 0 && <i className="dot"><span className="sr">{unread} tin mới</span></i>}</button>
+        <button type="button" className="btn" style={{ position: 'relative' }} onClick={toggleChat} aria-label="Chat">Chat{unread > 0 && <i className="dot"><span className="sr">{unread} tin mới</span></i>}</button>
         <button type="button" className="btn" onClick={onLeave}>Rời</button>
       </header>
       <Programme />

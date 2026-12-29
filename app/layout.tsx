@@ -7,7 +7,7 @@ const numeral = Anton({ weight: '400', subsets: ['latin', 'vietnamese'], variabl
 const body = Be_Vietnam_Pro({ weight: ['400', '600', '700'], subsets: ['latin', 'vietnamese'], variable: '--font-body' });
 
 const title = 'Trò chơi Tết cho cả nhà';
-const description = 'Lô tô, tiến lên, binh, poker, bầu cua, cá ngựa, ô ăn quan, caro, cờ tướng, cờ vua. Quét mã QR là cả nhà vào chơi chung.';
+const description = 'Lô tô, tiến lên, binh, cát-tê, poker, bầu cua, cá ngựa, ô ăn quan, caro, cờ tướng, cờ vua. Quét mã QR là cả nhà vào chơi chung.';
 
 // The picture for shared links is app/opengraph-image.jpg
 export const metadata: Metadata = {

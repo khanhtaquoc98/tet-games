@@ -102,7 +102,7 @@ export default function TourForm() {
                   </div>
                   {isOpen && (
                     <div className={css.details}>
-                      {info.modes && <Select wide label={info.modes.label} name={`mode${g.key}`} value={g.mode ?? ''} options={info.modes.options} onChange={v => change(g.key, { mode: String(v) })} />}
+                      {info.modes && g.type !== 'catte' && <Select wide label={info.modes.label} name={`mode${g.key}`} value={g.mode ?? ''} options={info.modes.options} onChange={v => change(g.key, { mode: String(v) })} />}
                       <Select wide label={g.type === 'loto' ? 'Gọi số mỗi' : info.turn!.label} name={`time${g.key}`} value={g.time} options={timesOf(g.type).map(n => [n, `${n} giây`])} onChange={v => change(g.key, { time: Number(v) })} />
                       {shape === 'all' && (
                         <Select wide label="Cách tính điểm" name={`by${g.key}`} value={g.byCount ? 'count' : 'places'}

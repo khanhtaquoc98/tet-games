@@ -34,6 +34,13 @@ export const GAMES: Record<GameType, GameInfo> = {
     seats: [2, 3, 4], defaultSeats: 4, per: 'chi', mark: '13',
     turn: { label: 'Thời gian xếp bài', seconds: [45, 60, 90, 120, 0], default: 90 }
   },
+  catte: {
+    name: 'Cát-tê', prefix: 'CATTE', blurb: '2 đến 6 người, có bàn chung trên TV',
+    seats: [2, 3, 4, 5, 6], defaultSeats: 6, per: 'ván', mark: '6',
+    tv: 'Máy này hiện mã QR và bàn chung. Mỗi người cầm bài trên điện thoại của mình.',
+    turn: { label: 'Thời gian mỗi lượt', seconds: [15, 20, 30, 45, 0], default: 20 },
+    modes: { label: 'Chết tùng (4 vòng đầu không ăn vòng nào)', options: [['double', 'Trả gấp đôi'], ['same', 'Trả như thua thường']] }
+  },
   poker: {
     name: 'Poker', prefix: 'POKER', blurb: '2 đến 8 người, Texas Hold’em',
     seats: [2, 4, 6, 8], defaultSeats: 8, per: 'ván', mark: 'A♠',

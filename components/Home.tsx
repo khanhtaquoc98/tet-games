@@ -18,6 +18,7 @@ const TICKET = [[0, 19, 0, 32, 0, 58], [6, 0, 25, 0, 41, 0], [0, 12, 0, 37, 0, 9
 const FAN = [51, 0, 1, 40];
 const ROWS = [[51, 38, 25], [0, 12, 11, 10, 9], [13, 26, 39, 1, 14]];
 const HOLDEM = [[13, 25, 24, 23, 6], [0, 12]];
+const CATTE = [[48, 50, -1, 51], [-1, 39, -1]];
 const CARO = '.OX..OXO.XOX..X.O...';
 const CHESS = 'rqkb........PQKN';
 const FILTERS: [GameType | 'all', string][] = [['all', 'Tất cả'], ...GAME_TYPES.map((t): [GameType, string] => [t, GAMES[t].name])];
@@ -38,6 +39,11 @@ function Picture({ type }: { type: GameType }) {
   if (type === 'binh' || type === 'poker') return (
     <span className={css.rows} aria-hidden>
       {(type === 'binh' ? ROWS : HOLDEM).map((row, i) => <span key={i}>{row.map(id => <img key={id} src={`/cards/${id}.webp`} width={127} height={177} alt="" />)}</span>)}
+    </span>
+  );
+  if (type === 'catte') return (
+    <span className={css.rows} data-big aria-hidden>
+      {CATTE.map((row, i) => <span key={i}>{row.map((id, j) => id < 0 ? <i key={j} /> : <img key={j} src={`/cards/${id}.webp`} width={127} height={177} alt="" />)}</span>)}
     </span>
   );
   if (type === 'baucua') return (
