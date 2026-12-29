@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
 import { cardName } from '@/lib/engine/binh';
-import { beats, holder } from '@/lib/engine/catte';
+import { beats, holder, LAST } from '@/lib/engine/catte';
 import { catte, type Cat } from '@/lib/games/catte';
 import { openDialog, untilStart, useApp } from '@/lib/store';
 import { Clock } from '../Clock';
@@ -33,11 +33,13 @@ const Icon = ({ name }: { name: keyof typeof ICONS }) => (
 /** The card chosen from my hand and what may be done with it. */
 function useHand(me: Cat | null) {
   const [picked, setPicked] = useState<number | null>(null);
-  const { phase, turnId, plays } = catte.data;
-  const card = picked !== null && me?.cards.includes(picked) ? picked : null;
+  const { phase, turnId, plays, trick } = catte.data;
+  const duo = !!me && !me.out && phase !== 'idle' && trick === LAST - 1 && me.cards.length === 2;
+  // Of the last two one is always in front
+  const card = picked !== null && me?.cards.includes(picked) ? picked : duo ? me.cards[0] : null;
   const high = holder(plays)?.card;
   return {
-    card, setPicked, high,
+    card, setPicked, high, duo,
     mine: !!me && phase === 'play' && turnId === me.id,
     wins: (c: number) => high === undefined || beats(c, high)
   };
@@ -59,19 +61,40 @@ function Hand({ me, hand: { card, setPicked, mine, wins } }: { me: Cat; hand: Ha
   );
 }
 
-function Actions({ me, hand: { card, setPicked, high, mine, wins } }: { me: Cat; hand: HandState }) {
+/** The last two cards, one over the other: the front one goes now, the other is kept for the showdown. */
+function Duo({ me, hand: { card, setPicked, mine, wins } }: { me: Cat; hand: HandState }) {
+  const back = me.cards.find(c => c !== card)!;
+  return (
+    <div className={css.duo}>
+      <div className={css.pair}>
+        {me.cards.map(c => (
+          <button key={c} type="button" data-front={c === card || undefined} disabled={me.out} onClick={() => setPicked(back)}
+            aria-label={c === card ? `${cardName(c)} đang nằm trước, chạm để đổi` : `Đưa ${cardName(c)} ra trước`}><Card card={c} /></button>
+        ))}
+      </div>
+      <button type="button" className={css.swap} disabled={me.out} onClick={() => setPicked(back)}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M4 9.5h14M14.5 5.5l4 4-4 4M20 16H6M9.5 12.5L6 16l3.5 3.5" /></svg>
+        Đổi lá
+      </button>
+      <button type="button" className={css.show} disabled={!mine} onClick={() => { catte.act({ t: 'play', card, down: !wins(card!) }); setPicked(null); }}>So bài</button>
+    </div>
+  );
+}
+
+function Actions({ me, hand: { card, setPicked, high, mine, wins, duo } }: { me: Cat; hand: HandState }) {
   const send = (down: boolean) => {
     catte.act({ t: 'play', card, down });
     setPicked(null);
   };
   const hint = me.out ? 'Bạn chết tùng, chờ hết ván'
+    : duo ? `${wins(card!) || !mine ? 'Ra' : 'Úp'} ${cardName(card!)} trước, chưng ${cardName(me.cards.find(c => c !== card)!)}`
     : !mine ? ''
     : card === null ? (high === undefined ? 'Chọn một lá để ra' : me.cards.some(wins) ? 'Chọn lá để đánh, hoặc úp' : 'Không có lá lớn hơn, chọn lá để úp')
     : wins(card) ? cardName(card) : `${cardName(card)} chỉ úp được`;
   return (
     <>
       <p className={css.hint} role="status">{hint}</p>
-      <div className={`${felt.actions} ${css.actions}`}>
+      <div className={`${felt.actions} ${css.actions}`} hidden={catte.data.trick >= LAST - 1}>
         <button type="button" className={felt.fold} disabled={!mine || card === null || high === undefined} onClick={() => send(true)}><Icon name="down" />Úp</button>
         <button type="button" className={felt.call} disabled={!mine || card === null || !wins(card)} onClick={() => send(false)}><Icon name="play" />Đánh</button>
       </div>
@@ -103,6 +126,7 @@ function Table({ onLeave }: { onLeave: () => void }) {
   const remote = catte.isRemote();
   const short = players.length < 2;
   const dealt = playing && !!me && order.includes(me.id);
+  const cards = dealt && (hand.duo ? <Duo me={me} hand={hand} /> : <Hand me={me} hand={hand} />);
   return (
     <main className={felt.room}>
       <RoomBar
@@ -114,8 +138,8 @@ function Table({ onLeave }: { onLeave: () => void }) {
       />
       <div className={felt.body}>
         {remote
-          ? <div className={css.remote}><Status me={me!} />{dealt && <Hand me={me!} hand={hand} />}</div>
-          : <Round>{dealt && <Hand me={me!} hand={hand} />}</Round>}
+          ? <div className={css.remote}><Status me={me!} />{cards}</div>
+          : <Round>{cards}</Round>}
         <section className={`${felt.controls} ${css.controls}`} aria-label="Nút của bạn">
           {dealt ? <Actions me={me!} hand={hand} />
             : playing ? <p className={felt.watching}>{viewer || room!.tour ? 'Bạn đang xem bàn này.' : 'Ván đang chơi. Hết ván bạn sẽ được vào nếu còn chỗ.'}</p>

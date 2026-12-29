@@ -1,13 +1,28 @@
-/* The poker table with six seats, and room in the middle for a hand of six */
-.table.table { --blue: #5b93ff; --amber: #ffb547; grid-template: 'p3 p4 p5' auto 'left say right' 1fr 'own own own' auto 'me me me' auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-content: stretch; padding-block: 26px 14px; }
+/* The poker table with six seats. In front of everyone the card of this trick, next to them the ones before it.
+   My name is on the rim, my hand under it */
+.stage { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.table.table { --blue: #5b93ff; --amber: #ffb547; grid-template: 'p3 p4 p5' auto 'left say right' 1fr 'white white white' auto 'me me me' auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); align-content: stretch; gap: 8px; padding-block: 18px 0; }
+.stage .own { --amber: #ffb547; }
 .seat.seat:is([data-place='1'], [data-place='2']) { grid-area: left; }
 .seat.seat:is([data-place='6'], [data-place='7']) { grid-area: right; }
 .seat small[data-tung] { font-weight: 700; color: #ffd27a; }
 .seat [data-top] .played { border-radius: calc(var(--w) * .11); box-shadow: 0 0 0 3px var(--amber); }
 .seat[data-out] .front [data-empty] { visibility: hidden; }
-.front { --w: 42px; display: flex; justify-content: center; margin-top: 6px; }
+
+/* Phones: the small cards stand beside the big one, two rows of three as high as it is */
+.seat { --w: 42px; --m: 20px; display: grid; grid-template: 'box box' auto 'front past' auto / auto minmax(0, 1fr); gap: 6px 5px; }
+.seat > button { grid-area: box; }
+.front { --w: inherit; grid-area: front; min-height: calc(var(--w) * 1.4); }
 .front > * { display: block; }
-.seat[data-mine] .front { position: absolute; left: calc(100% + 10px); top: 50%; translate: 0 -50%; margin: 0; }
+.past { grid-area: past; display: grid; grid-template-columns: repeat(3, var(--m)); align-content: space-between; gap: 2px; min-width: 0; }
+.past li { display: grid; place-content: center; justify-items: center; width: var(--m); height: calc(var(--m) * 1.4); border-radius: 3px; background: #dfe1e6; color: #16181d; line-height: 1; animation: played .2s ease-out; }
+.past b { font-size: calc(var(--m) * .62); font-weight: 700; letter-spacing: -.05em; }
+.past i { font-size: calc(var(--m) * .56); font-style: normal; }
+.past [data-red] { color: #c8321f; }
+.past [data-down] { background: linear-gradient(160deg, #35406a, #222a4a); box-shadow: inset 0 0 0 1px #4a5682; }
+.seat.seat[data-place='0'] { width: min(100% - 146px, 230px); grid-template: 'front' auto 'box' auto / minmax(0, 1fr); justify-items: center; }
+.seat[data-place='0'] .past { position: absolute; left: calc(100% + 6px); bottom: 0; }
+
 .front[data-lost] .played { filter: brightness(.5); }
 .played { transition: filter .2s; animation: played .2s ease-out; }
 @keyframes played { from { transform: translateY(20px); } }
@@ -17,43 +32,57 @@
 .say small, .say span { color: var(--on-shutter-soft); }
 .say span { min-height: 1.3em; font-size: .92rem; text-wrap: balance; }
 
-.own { --w: clamp(38px, calc((100 * var(--vw) - 78px) / 6), 74px); grid-area: own; min-height: calc(var(--w) * 1.4); display: grid; justify-content: center; margin-bottom: -4px; }
-.white { display: flex; gap: 5px; }
+.own { --w: clamp(38px, calc((100 * var(--vw) - 46px) / 6), 74px); flex: none; min-height: calc(var(--w) * 1.4); display: grid; justify-content: center; }
+.white { --w: clamp(38px, calc((100 * var(--vw) - 78px) / 6), 74px); grid-area: white; display: flex; justify-content: center; gap: 5px; }
 
-@media (max-width: 759px) and (max-height: 640px) {
-  .front { --w: 32px; margin-top: 4px; }
+@media (max-width: 759px) and (max-height: 740px) {
+  .seat { --w: 34px; --m: 16.5px; row-gap: 4px; }
   .say small { font-size: .84rem; }
 }
-@media (max-width: 359px) { .seat[data-mine] .front { left: calc(100% + 8px); } }
+@media (max-width: 359px) { .seat { --w: 32px; --m: 16px; column-gap: 4px; } }
 
 @media (min-width: 760px) and (min-height: 600px) {
-  .front, .seat[data-mine] .front { --w: clamp(38px, min(7.4dvh, 5 * var(--vw)), 62px); margin: 0; }
-  .seat[data-mine] .front { left: calc(100% + 14px); }
-  .own { --w: clamp(48px, min(11dvh, 9.6 * var(--vw) - 34px), 80px); }
-  /* My cards rest on my name, the talk keeps the middle */
-  .table.table { padding: 0; }
-  .say { margin-block: auto; }
-  .own { margin: 0 0 2px; }
+  .table.table { padding: 0; min-height: 320px; }
+  .stage { gap: 8px; }
+  .seat.seat { --w: clamp(38px, min(7.4dvh, 5 * var(--vw)), 62px); --m: 26px; display: block; width: clamp(160px, 21%, 208px); }
+  .front { min-height: 0; }
+  .past, .seat[data-place='0'] .past { position: absolute; left: 50%; bottom: auto; top: calc(100% + 6px); translate: -50%; display: flex; gap: 3px; }
+  .seat:is([data-place='0'], [data-place='4']) .past { left: calc(100% + 12px); top: 50%; translate: 0 -50%; }
+  .seat[data-place='0'] .front { left: 50%; top: auto; bottom: calc(100% + 6px); translate: -50%; }
+  .middle.middle { inset: calc(80px + min(87px, 10.4dvh)) 0; }
+  .own { --w: clamp(48px, min(10dvh, 9.6 * var(--vw) - 34px), 84px); }
+  .white { --w: clamp(48px, min(9dvh, 7.4 * var(--vw)), 76px); }
   .say b { font-size: 1.3rem; }
   .say span { font-size: 1rem; }
   /* On the TV the table takes all there is, and everything on it grows along */
   .table.table[data-big] { width: 100%; height: 100%; min-height: 0; max-height: none; }
-  .table[data-big] .own:empty { display: none; }
-  .table[data-big] .front { --w: clamp(44px, 9dvh, 84px); }
+  .table[data-big] .seat { --w: clamp(44px, 9dvh, 84px); --m: 30px; }
+  .table[data-big] .middle { inset: calc(84px + 12.6dvh) 0; }
   .table[data-big] .say b { font-size: 1.6rem; }
   .table[data-big] .say span, .table[data-big] .say small { font-size: 1.15rem; }
 }
+@media (min-width: 760px) and (min-height: 600px) and (max-height: 699px) {
+  .stage .seat { --w: 36px; }
+  .stage .seat > button { min-height: 60px; padding-block: 2px; }
+  .stage .middle { inset: 116px 0; }
+  .stage .say { gap: 0; line-height: 1.2; }
+}
 @media (min-width: 1600px) and (min-height: 860px) {
   .table[data-big] { zoom: 1.4; }
-  .table[data-big] .front { --w: 82px; }
+  .table[data-big] .seat { --w: 82px; --m: 34px; }
+  .table[data-big] .middle { inset: 204px 0; }
 }
 @media (min-width: 2400px) and (min-height: 1200px) { .table[data-big] { zoom: 2; } }
 
+/* A phone on its side: big card beside the name, small ones in a row under both */
 @media (max-height: 599px) and (min-width: 600px) {
-  .table.table { grid-template: 'p3 p4 p5' auto 'left say right' auto 'me own own' auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
-  .table.table { padding-block: 0; }
-  .seat { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px; }
-  .front, .seat[data-mine] .front { --w: 38px; position: static; translate: none; margin: 0; }
+  .stage { gap: 4px; }
+  .table.table { padding-block: 0; gap: 4px 6px; }
+  .seat.seat { --w: 34px; --m: 17px; grid-template: 'box front' auto 'past past' auto / minmax(0, 1fr) auto; align-items: center; gap: 3px 6px; }
+  .past { display: flex; min-height: calc(var(--m) * 1.4); }
+  .seat.seat[data-place='0'] { width: 190px; grid-template: 'box front' auto / minmax(0, 1fr) auto; }
+  .say { gap: 0; line-height: 1.2; }
   .say b { font-size: 1rem; }
-  .own { --w: clamp(38px, calc((66 * var(--vw) - 230px) / 6), 60px); align-self: end; }
+  .own { --w: clamp(38px, calc((100 * var(--vw) - 340px) / 6), 46px); }
 }
+@media (max-height: 369px) and (min-width: 600px) { .seat:not([data-place='0']) .past { display: none; } }

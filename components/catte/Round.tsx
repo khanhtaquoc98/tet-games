@@ -11,6 +11,8 @@ import { Score } from '../ui';
 import css from './round.module.css';
 
 const SUITS = ['bích', 'chuồn', 'rô', 'cơ'];
+const MARKS = ['♠\ufe0e', '♣\ufe0e', '♦\ufe0e', '♥\ufe0e'];
+const RANKS: Record<number, string> = { 11: 'J', 12: 'Q', 13: 'K', 14: 'A' };
 
 /** What is going on, in one line. */
 export function headline() {
@@ -35,9 +37,19 @@ export function needs() {
   return rankOf(top.card) === 14 ? `${cardName(top.card)} là lớn nhất rồi` : `Cần lá ${SUITS[suitOf(top.card)]} lớn hơn ${cardName(top.card).split(' ')[0]}`;
 }
 
+/** The cards someone has already played, small. */
+const Past = ({ cards }: { cards: number[] }) => (
+  <ul className={css.past} aria-label="Bài đã ra">
+    {cards.map((card, i) => card < 0
+      ? <li key={i} data-down role="img" aria-label="Lá úp" />
+      : <li key={i} data-red={suitOf(card) > 1 || undefined} aria-label={cardName(card)}><b>{RANKS[rankOf(card)] ?? rankOf(card)}</b><i>{MARKS[suitOf(card)]}</i></li>)}
+  </ul>
+);
+
 function Seat({ player, place, mine }: { player: Cat; place: number; mine: boolean }) {
   const { isBoss: isHost, status } = useApp();
   const { plays, turnId, takerId, winnerId, trick, phase, endsAt } = catte.data;
+  const white = phase === 'show' && !!catte.find(winnerId)?.white;
   const play = plays.find(p => p.id === player.id);
   const turn = turnId === player.id && status === 'playing';
   const top = takerId ? takerId === player.id : holder(plays)?.id === player.id;
@@ -56,37 +68,40 @@ function Seat({ player, place, mine }: { player: Cat; place: number; mine: boole
         <small data-tung={player.won > 0 || undefined}>{note}</small>
         {turn && phase === 'play' && <Ring key={`${trick} ${player.id}`} endsAt={endsAt} mine={mine} />}
       </button>
-      {phase !== 'idle' && (
+      {phase !== 'idle' && !white && (
         <div className={`${felt.front} ${css.front}`} data-top={(!!play && top) || undefined} data-lost={(!!play && !top && (phase === 'last' || (phase === 'show' && trick === LAST))) || undefined}>
           {play
             ? <span key={trick} className={css.played} role={play.down ? 'img' : undefined} aria-label={play.down ? 'Lá úp' : undefined}><Card card={play.down ? undefined : play.card} /></span>
             : <span className={felt.slot} data-empty={player.out || undefined} />}
         </div>
       )}
+      {phase !== 'idle' && !white && <Past cards={player.past ?? []} />}
     </li>
   );
 }
 
-/** Everyone on the rim, clockwise from me, with the card they played in front of them. `children` is my hand, in the middle. */
+/** Everyone on the rim, clockwise from me, with the card they played in front of them. `children` is my hand, under my name. */
 export function Round({ big, children }: { big?: boolean; children?: React.ReactNode }) {
   const { players, phase, trick, winnerId } = catte.data;
   const me = catte.me();
   const base = me ? players.indexOf(me) : 0;
   const count = players.length;
   const winner = phase === 'show' ? catte.find(winnerId) : null;
-  return (
+  const table = (
     <div className={`${felt.table} ${css.table}`} data-seats={count} data-big={big || undefined}>
       <ol className={felt.seats}>
         {players.map((p, i) => <Seat key={p.id} player={p} place={Math.round((i - base + count) % count * 8 / count)} mine={p === me} />)}
       </ol>
-      <section className={felt.middle}>
+      <section className={`${felt.middle} ${css.middle}`}>
         <div className={css.say} aria-live="polite">
           {phase !== 'idle' && !winner?.white && <small>Vòng {trick} trên {LAST}</small>}
           <b role="status">{headline()}</b>
           <span>{needs()}</span>
         </div>
-        <div className={css.own}>{winner?.white ? <span className={css.white}>{winner.cards.map(c => <Card key={c} card={c} />)}</span> : children}</div>
+        {winner?.white && <span className={css.white}>{winner.cards.map(c => <Card key={c} card={c} />)}</span>}
       </section>
     </div>
   );
+  if (big) return table;
+  return <div className={css.stage}>{table}{me && phase !== 'idle' && <div className={css.own}>{!winner?.white && children}</div>}</div>;
 }

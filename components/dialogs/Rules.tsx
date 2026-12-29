@@ -35,6 +35,7 @@ const CATTE = [
   ['Chia bài', 'Mỗi người 6 lá, đánh 6 vòng. A lớn nhất, 2 nhỏ nhất. Người thắng ván trước ra bài trước, ván đầu thì máy chọn.'],
   ['Mỗi vòng', 'Người đầu ra một lá. Tới lượt, bạn đánh lá cùng chất lớn hơn lá đang lớn nhất, hoặc úp một lá bất kỳ. Có bài lớn hơn vẫn được úp. Lá lớn nhất ăn vòng đó và ra bài trước ở vòng sau.'],
   ['Tùng', 'Ăn được ít nhất một vòng trong 4 vòng đầu là có tùng, được đi tiếp. Không ăn vòng nào là chết tùng, nghỉ luôn. Cả bàn chết tùng thì người còn lại thắng ngay.'],
+  ['So bài', 'Còn 2 lá thì chạm để đổi lá nào nằm trước, rồi bấm So bài. Lá trước ra ở vòng 5, không lớn hơn được thì máy úp. Lá sau để dành làm lá chưng.'],
   ['Chưng', 'Người ăn vòng 5 lật lá cuối trước, mọi người lật theo. Lá lớn nhất cùng chất với lá đó thắng cả ván.'],
   ['Tới trắng', 'Chia xong mà có tứ quý, 6 lá đồng chất, hoặc 6 lá không lá nào quá 6 thì thắng ngay. Nhiều người cùng có thì xếp theo thứ tự đó.'],
   ['Điểm', 'Mỗi người thua trả người thắng điểm một ván. Chết tùng hoặc bị tới trắng thì trả gấp đôi. Chủ phòng đổi được mức phạt chết tùng trong Cài đặt phòng.']

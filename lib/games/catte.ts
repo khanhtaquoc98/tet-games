@@ -10,6 +10,8 @@ import { Board, type BoardData } from './board';
 
 export interface Cat extends Player {
   cards: number[];
+  /** What they played in the tricks before this one. Only the card that took a trick stays open, the others are -1. */
+  past: number[];
   /** Tricks taken. */
   won: number;
   /** Chết tùng: took none of the first four. */
@@ -41,7 +43,7 @@ export const catte: Board<Cat, Data> = new Board<Cat, Data>({
     status: 'waiting', players: [], endsAt: 0, results: null, phase: 'idle', deal: 0, trick: 0, turnId: null,
     plays: [], takerId: null, winnerId: null, note: '', order: []
   }),
-  seat: player => ({ ...player, cards: [], won: 0, out: false, white: null }),
+  seat: player => ({ ...player, cards: [], past: [], won: 0, out: false, white: null }),
   isOpen: data => data.status !== 'playing',
   standIn: action => (action.t === 'start' ? { id: state.room!.tvId } as Cat : null),
   act(player, action) {
@@ -107,7 +109,7 @@ function deal() {
   const deck = shuffledDeck();
   data.players.forEach(p => {
     const cards = sortHand(deck.splice(0, LAST));
-    Object.assign(p, { cards, won: 0, out: false, white: whiteWin(cards)?.name ?? null });
+    Object.assign(p, { cards, past: [], won: 0, out: false, white: whiteWin(cards)?.name ?? null });
   });
   // Whoever won the last match opens this one
   const first = catte.find(data.winnerId) ?? data.players[Math.floor(Math.random() * data.players.length)];
@@ -178,6 +180,7 @@ function collect() {
       return catte.push();
     }
   }
+  data.plays.forEach(x => catte.find(x.id)?.past.push(x.id === data.takerId ? x.card : -1));
   Object.assign(data, { trick: data.trick + 1, plays: [], takerId: null });
   if (data.trick === LAST) {
     // One card each and nothing to choose: they open in turn
