@@ -1,16 +1,17 @@
 'use client';
 
+import { diceText } from '@/lib/engine/cangua';
 import { cangua } from '@/lib/games/cangua';
 import { useApp } from '@/lib/store';
 import { Clock } from '../Clock';
 import { TableTv } from '../tv/TableTv';
-import { Die, Field } from './parts';
+import { Dice, Field } from './parts';
 import css from './tv.module.css';
 
 /** The board everyone looks at. Dice are thrown and horses chosen on the phones. */
 export default function CaNguaTv({ onLeave }: { onLeave: () => void }) {
   const { status } = useApp();
-  const { players, phase, turnId, die, rolls, note, endsAt } = cangua.data;
+  const { players, phase, turnId, dice, rolls, note, endsAt } = cangua.data;
   const playing = status === 'playing';
   const turn = cangua.find(turnId);
   const short = players.length < 2;
@@ -22,10 +23,10 @@ export default function CaNguaTv({ onLeave }: { onLeave: () => void }) {
       status={!playing ? (short ? 'Cần ít nhất 2 người chơi.' : 'Đủ người rồi, bắt đầu được.') : (
         <>
           <div className={css.roll}>
-            <Die value={die} rolls={rolls} />
+            <Dice values={dice} rolls={rolls} />
             {endsAt > 0 && <Clock key={endsAt} endsAt={endsAt} mine={false} />}
           </div>
-          <p>{note || (phase === 'roll' ? `${turn?.name} đổ xúc xắc đi` : phase === 'move' ? `${turn?.name} đổ được ${die}, đang chọn ngựa` : `${turn?.name} đổ được ${die}`)}</p>
+          <p>{note || (phase === 'roll' ? `${turn?.name} đổ xúc xắc đi` : phase === 'move' ? `${turn?.name} đổ được ${diceText(dice)}, đang chọn ngựa` : `${turn?.name} đổ được ${diceText(dice)}`)}</p>
         </>
       )}
     >

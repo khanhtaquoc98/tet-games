@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { createRoom, saveRoomConfig } from '@/lib/app';
 import { GAMES, stakePer } from '@/lib/catalog';
+import { DICE, HORSES } from '@/lib/engine/cangua';
 import { STACKS } from '@/lib/engine/poker';
 import { closeDialog, useApp } from '@/lib/store';
 import type { GameType, RoomConfig } from '@/lib/types';
@@ -48,7 +49,7 @@ export default function RoomForm() {
             mode,
             drawInterval: num('drawInterval', 10),
             maxSheets: num('maxSheets', 2),
-            horses: num('horses', 2),
+            ...(game === 'cangua' && { horses: num('horses', 2), dice: num('dice', 1) }),
             ...(isPoker && { stack, nextHand: num('nextHand', 120) }),
             allowBots: form.has('allowBots'),
             isPrivate: form.has('isPrivate')
@@ -91,7 +92,10 @@ export default function RoomForm() {
             <Select label="Tự chia ván mới" name="nextHand" value={editing?.nextHand ?? 120} options={[[15, 'Sau 15 giây'], [30, 'Sau 30 giây'], [60, 'Sau 60 giây'], [120, 'Sau 120 giây'], [0, 'Chủ phòng tự chia']]} />
           )}
           {game === 'cangua' && (
-            <Select label="Ngựa mỗi người" name="horses" value={editing?.horses ?? 2} options={[[2, '2 ngựa, ván nhanh'], [4, '4 ngựa, ván dài']]} />
+            <>
+              <Select label="Số quân ngựa mỗi người" name="horses" value={editing?.horses ?? 2} options={HORSES} />
+              <Select label="Số hột xúc xắc" name="dice" value={editing?.dice ?? 1} options={DICE} />
+            </>
           )}
         </div>
         {info.tv && !editing && (

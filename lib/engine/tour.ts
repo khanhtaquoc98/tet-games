@@ -23,6 +23,8 @@ export interface TourGame {
   byCount: boolean;
   mode?: string;
   stack?: number;
+  horses?: number;
+  dice?: number;
 }
 
 const ROUNDS: Partial<Record<GameType, number>> = { poker: 3, tienlen: 2, catte: 3, baucua: 5 };

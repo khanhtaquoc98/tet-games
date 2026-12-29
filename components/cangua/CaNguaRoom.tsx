@@ -1,13 +1,13 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { GATE, type Move } from '@/lib/engine/cangua';
+import { diceText, GATE, type Move } from '@/lib/engine/cangua';
 import { cangua, myMoves, type Rider } from '@/lib/games/cangua';
 import { openDialog, untilStart, useApp } from '@/lib/store';
 import { Clock } from '../Clock';
 import { RoomBar, Score } from '../ui';
 import { Horse } from './Horse';
-import { describe, Die, Field } from './parts';
+import { describe, Dice, Field } from './parts';
 import css from './cangua.module.css';
 
 const CaNguaTv = dynamic(() => import('./CaNguaTv'));
@@ -35,7 +35,7 @@ function Mine({ me }: { me: Rider }) {
 function Table({ onLeave }: { onLeave: () => void }) {
   const { room, isBoss: isHost, status, viewer } = useApp();
   const { data } = cangua;
-  const { players, phase, turnId, die, rolls, note, endsAt } = data;
+  const { players, phase, turnId, dice, rolls, note, endsAt } = data;
   const me = cangua.me();
   const playing = status === 'playing';
   const turn = cangua.find(turnId);
@@ -46,7 +46,7 @@ function Table({ onLeave }: { onLeave: () => void }) {
 
   const message = !playing
     ? (players.length < 2 ? 'Cần ít nhất 2 người.' : isHost ? 'Đủ người rồi, bắt đầu được.' : untilStart('Chờ chủ phòng bắt đầu.'))
-    : note || (!mine ? `Tới lượt ${turn?.name ?? ''}` : phase === 'roll' ? 'Tới lượt bạn, đổ xúc xắc đi' : phase === 'move' ? `Đổ được ${die}, chọn ngựa để đi` : `Đổ được ${die}`);
+    : note || (!mine ? `Tới lượt ${turn?.name ?? ''}` : phase === 'roll' ? 'Tới lượt bạn, đổ xúc xắc đi' : phase === 'move' ? `Đổ được ${diceText(dice)}, chọn ngựa để đi` : `Đổ được ${diceText(dice)}`);
 
   return (
     <main className={css.room}>
@@ -62,7 +62,7 @@ function Table({ onLeave }: { onLeave: () => void }) {
 
         <section className={css.panel}>
           <div className={css.roll}>
-            <Die value={die} rolls={rolls} />
+            <Dice values={dice} rolls={rolls} />
             <p role="status">{message}</p>
             {playing && endsAt > 0 && <Clock key={endsAt} endsAt={endsAt} mine={mine} />}
           </div>

@@ -48,11 +48,13 @@
 .panel { display: grid; gap: 16px; }
 .roll { display: flex; align-items: center; gap: 16px; }
 .roll p { flex: 1; font-weight: 600; font-size: 1.1rem; line-height: 1.35; }
+.dice { flex: none; display: flex; gap: 10px; }
 .die { flex: none; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: 76px; height: 76px; padding: 10px; border-radius: 14px; background: #fff; box-shadow: 0 6px 0 #c5c9c0; }
 .die i { place-self: center; width: 13px; height: 13px; border-radius: 50%; }
 .die i[data-on] { background: var(--ink); }
 .die i[data-on][data-red] { background: var(--red); }
 .die[data-rolled] { animation: tumble .45s ease-out; }
+.die[data-rolled]:nth-child(2) { animation-duration: .6s; }
 @keyframes tumble { from { transform: translateY(-26px) rotate(-220deg) scale(.8); } }
 .actions { display: grid; gap: 8px; }
 

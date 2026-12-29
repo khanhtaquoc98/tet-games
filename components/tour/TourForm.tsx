@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { GAME_TYPES, GAMES } from '@/lib/catalog';
+import { DICE, HORSES } from '@/lib/engine/cangua';
 import { STACKS } from '@/lib/engine/poker';
 import { newGame, pointsText, shapeOf, timesOf, type TourGame } from '@/lib/engine/tour';
 import { closeDialog, useApp } from '@/lib/store';
@@ -104,6 +105,8 @@ export default function TourForm() {
                     <div className={css.details}>
                       {info.modes && g.type !== 'catte' && <Select wide label={info.modes.label} name={`mode${g.key}`} value={g.mode ?? ''} options={info.modes.options} onChange={v => change(g.key, { mode: String(v) })} />}
                       <Select wide label={g.type === 'loto' ? 'Gọi số mỗi' : info.turn!.label} name={`time${g.key}`} value={g.time} options={timesOf(g.type).map(n => [n, `${n} giây`])} onChange={v => change(g.key, { time: Number(v) })} />
+                      {g.type === 'cangua' && <Select wide label="Số quân ngựa mỗi người" name={`horses${g.key}`} value={g.horses ?? 2} options={HORSES} onChange={v => change(g.key, { horses: Number(v) })} />}
+                      {g.type === 'cangua' && <Select wide label="Số hột xúc xắc" name={`dice${g.key}`} value={g.dice ?? 1} options={DICE} onChange={v => change(g.key, { dice: Number(v) })} />}
                       {shape === 'all' && (
                         <Select wide label="Cách tính điểm" name={`by${g.key}`} value={g.byCount ? 'count' : 'places'}
                           options={[['count', g.type === 'loto' ? 'Theo số người: kinh được số người trừ 1' : 'Theo số người: nhất được số người trừ 1'], ['places', 'Tự đặt điểm']]}

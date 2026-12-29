@@ -607,7 +607,7 @@ function tableRoom(table: TourTable): Room {
     maxPlayers: table.ids.length,
     turnTime: game.time, drawInterval: game.time,
     mode: game.mode ?? info.modes?.options[0][0] ?? '',
-    maxSheets: 1, horses: 2, stack, nextHand: 0, allowBots: false, isPrivate: true,
+    maxSheets: 1, horses: game.horses ?? 2, dice: game.dice ?? 1, stack, nextHand: 0, allowBots: false, isPrivate: true,
     tour: { code: tour.code, seats: table.ids.map(id => ({ id, name: nameOf(id), isBot: !!personOf(id)?.isBot })) }
   };
 }

@@ -36,7 +36,11 @@ function Piece({ color, horse, progress, can, numbered, onPick }: {
   );
 }
 
-export function Die({ value, rolls }: { value: number; rolls: number }) {
+export function Dice({ values, rolls }: { values: number[]; rolls: number }) {
+  return <span className={css.dice}>{values.map((value, i) => <Die key={i} value={value} rolls={rolls} />)}</span>;
+}
+
+function Die({ value, rolls }: { value: number; rolls: number }) {
   return (
     <span key={rolls} className={css.die} data-rolled={rolls > 0 || undefined} role="img" aria-label={`Xúc xắc ${value}`}>
       {Array.from({ length: 9 }, (_, i) => <i key={i} data-on={PIPS[value].includes(i) || undefined} data-red={value === 1 || value === 4 || undefined} />)}

@@ -58,6 +58,7 @@ const BAUCUA = [
 ];
 const CANGUA = [
   ['Ra quân', 'Đổ được 1 hoặc 6 thì đưa một ngựa ra. Đổ 1 hoặc 6 còn được đổ thêm lần nữa.'],
+  ['Chơi 2 hột', 'Đổ đôi hoặc 1-6 mới ra quân và được đổ thêm. Ngựa đi tổng hai hột, tổng không đi được thì đi theo một hột. Chọn số hột và số ngựa trong Cài đặt phòng.'],
   ['Đi', 'Đi đúng số vừa đổ, không được nhảy qua ngựa khác, kể cả ngựa của mình.'],
   ['Đá', 'Dừng đúng ô có ngựa người khác thì đá nó về chuồng.'],
   ['Lên chuồng', 'Phải tới đúng ô cửa chuồng. Từ đó đổ mấy thì lên bậc mấy, rồi lên từng bậc: ở bậc 3 phải đổ 4.'],

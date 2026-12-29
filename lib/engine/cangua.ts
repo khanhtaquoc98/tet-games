@@ -5,13 +5,29 @@
 export const GATE = 55;
 export const TRACK = 56;
 
+export const HORSES: [number, string][] = [[1, '1 ngựa, rất nhanh'], [2, '2 ngựa, ván nhanh'], [3, '3 ngựa'], [4, '4 ngựa, ván dài']];
+export const DICE: [number, string][] = [[1, '1 hột'], [2, '2 hột']];
+
 export interface Side { color: number; horses: number[] }
 export interface Move { horse: number; to: number; kicks: { color: number; horse: number } | null }
 
 const cellOf = (color: number, progress: number) => (color * 14 + progress) % TRACK;
 const isOnTrack = (p: number) => p >= 0 && p <= GATE;
 
-export function legalMoves(sides: Side[], color: number, die: number): Move[] {
+/** Brings a horse out and earns another roll: 1 or 6, and with two dice a pair or 1 and 6 together. */
+export const isLucky = ([a, b]: number[]) => (b === undefined ? a === 1 || a === 6 : a === b || a + b === 7 && Math.abs(a - b) === 5);
+export const diceText = (dice: number[]) => dice.join(' và ');
+
+/** At most one move per horse. Two dice are walked as their sum; a horse that cannot do that takes the larger one, then the smaller. */
+export function legalMoves(sides: Side[], color: number, dice: number[]): Move[] {
+  if (dice.length === 1) return movesWith(sides, color, dice[0], isLucky(dice));
+  const best = new Map<number, Move>();
+  for (const steps of [dice[0] + dice[1], Math.max(...dice), Math.min(...dice)])
+    for (const move of movesWith(sides, color, steps, isLucky(dice))) if (!best.has(move.horse)) best.set(move.horse, move);
+  return [...best.values()].sort((a, b) => a.horse - b.horse);
+}
+
+function movesWith(sides: Side[], color: number, die: number, mayLeave: boolean): Move[] {
   const mine = sides.find(s => s.color === color)!;
   const holder = (progress: number) => {
     const cell = cellOf(color, progress);
@@ -28,7 +44,7 @@ export function legalMoves(sides: Side[], color: number, die: number): Move[] {
     seen.add(from);
     let to: number;
     if (from === -1) {
-      if (die !== 1 && die !== 6) return;
+      if (!mayLeave) return;
       to = 0;
     } else if (from < GATE) {
       to = from + die;
@@ -36,10 +52,11 @@ export function legalMoves(sides: Side[], color: number, die: number): Move[] {
       for (let p = from + 1; p < to; p++) if (holder(p)) return; // no jumping over anyone
     } else if (from === GATE) {
       to = GATE + die;
+      if (die > 6) return;
       for (let p = GATE + 1; p <= to; p++) if (mine.horses.includes(p)) return;
     } else {
       to = from + 1;
-      if (die !== to - GATE || mine.horses.includes(to)) return;
+      if (to > GATE + 6 || die !== to - GATE || mine.horses.includes(to)) return;
     }
     const there = to <= GATE ? holder(to) : null;
     if (there?.color === color) return;

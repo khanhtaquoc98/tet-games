@@ -19,6 +19,8 @@ export interface RoomConfig {
   maxSheets: number;
   /** Cờ cá ngựa: horses per player. */
   horses?: number;
+  /** Cờ cá ngựa: dice per throw, 1 or 2. */
+  dice?: number;
   /** Poker: chips everyone starts a tour with. `bet` is the small blind. */
   stack?: number;
   /** Poker: seconds until the next hand is dealt by itself, 0 = the host deals. */

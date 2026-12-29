@@ -1,7 +1,7 @@
 'use client';
 
 import { sound } from '../engine/audio.js';
-import { countHome, isHome, legalMoves, pickMove, type Move } from '../engine/cangua';
+import { countHome, diceText, isHome, isLucky, legalMoves, pickMove, type Move } from '../engine/cangua';
 import { groupBy } from '../engine/tour';
 import { addChat, state } from '../store';
 import type { MatchResult, Player } from '../types';
@@ -15,7 +15,7 @@ interface Data extends BoardData<Rider> {
   /** `wait`: a horse is walking, or there is nothing to choose. */
   phase: 'idle' | 'roll' | 'move' | 'wait';
   turnId: string | null;
-  die: number;
+  dice: number[];
   rolls: number;
   note: string;
 }
@@ -25,7 +25,7 @@ const HOP = 110; // ms per cell, the same as the walk on screen
 const stable = () => Array<number>(state.room?.horses ?? 4).fill(-1);
 
 export const cangua: Board<Rider, Data> = new Board<Rider, Data>({
-  create: () => ({ status: 'waiting', players: [], endsAt: 0, results: null, phase: 'idle', turnId: null, die: 6, rolls: 0, note: '' }),
+  create: () => ({ status: 'waiting', players: [], endsAt: 0, results: null, phase: 'idle', turnId: null, dice: [6], rolls: 0, note: '' }),
   seat(player, data) {
     const taken = new Set(data.players.map(p => p.color));
     // Two players sit across from each other
@@ -42,7 +42,7 @@ export const cangua: Board<Rider, Data> = new Board<Rider, Data>({
     if (data.status !== 'playing' || data.turnId !== player.id) return;
     if (action.t === 'roll' && data.phase === 'roll') roll();
     else if (action.t === 'move' && data.phase === 'move') {
-      const move = legalMoves(data.players, player.color, data.die).find(m => m.horse === action.horse);
+      const move = legalMoves(data.players, player.color, data.dice).find(m => m.horse === action.horse);
       if (move) go(player, move);
     }
   },
@@ -84,7 +84,7 @@ export const myMoves = (): Move[] => {
 export const movesNow = (): Move[] => {
   const { data } = cangua;
   const player = cangua.find(data.turnId);
-  return player && data.phase === 'move' ? legalMoves(data.players, player.color, data.die) : [];
+  return player && data.phase === 'move' ? legalMoves(data.players, player.color, data.dice) : [];
 };
 
 function start() {
@@ -115,16 +115,16 @@ function roll() {
   const player = cangua.find(data.turnId);
   if (!player || data.phase !== 'roll') return;
   cangua.clearTimers();
-  data.die = 1 + Math.floor(Math.random() * 6);
+  data.dice = Array.from({ length: state.room?.dice ?? 1 }, () => 1 + Math.floor(Math.random() * 6));
   data.rolls++;
-  const moves = legalMoves(data.players, player.color, data.die);
+  const moves = legalMoves(data.players, player.color, data.dice);
   if (moves.length > 1 && !player.isBot) {
     data.phase = 'move';
     data.note = '';
     cangua.deadline(state.room?.turnTime ?? 20, () => go(player, pickMove(moves, player.horses)));
   } else {
     data.phase = 'wait';
-    data.note = moves.length ? '' : `${player.name} đổ ${data.die}, không đi được`;
+    data.note = moves.length ? '' : `${player.name} đổ ${diceText(data.dice)}, không đi được`;
     cangua.later(moves.length ? 900 : 1500, () => (moves.length ? go(player, pickMove(moves, player.horses)) : pass(player)));
   }
   cangua.push();
@@ -154,10 +154,10 @@ function go(player: Rider, move: Move) {
   cangua.push();
 }
 
-/** 1 and 6 earn another roll. */
+/** A lucky throw earns another one. */
 function pass(player: Rider) {
-  const again = cangua.data.die === 1 || cangua.data.die === 6;
-  giveTurn(again ? player : after(player.color), again ? `${player.name} đổ ${cangua.data.die}, được đổ tiếp` : '');
+  const again = isLucky(cangua.data.dice);
+  giveTurn(again ? player : after(player.color), again ? `${player.name} đổ ${diceText(cangua.data.dice)}, được đổ tiếp` : '');
   cangua.push();
 }
 
